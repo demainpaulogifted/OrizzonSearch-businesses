@@ -1,19 +1,20 @@
 ﻿import { createClient } from '@/lib/supabase/server';
-import { redirect } from 'next/navigation';
+import { requireAdmin } from '@/lib/auth/guards';
 import Link from 'next/link';
-import { Shield, Building2, Calendar, CreditCard, Users, Settings, Activity, FileText } from 'lucide-react';
+import { Shield, Building2, Calendar, CreditCard, Users, Settings, Activity, FileText, Tags, Wallet } from 'lucide-react';
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  const user = await requireAdmin();
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect('/login');
   const { data: userRoles } = await supabase.from('user_roles').select('role').eq('user_id', user.id);
   const roles = userRoles?.map(r => r.role) || [];
-  if (roles.length === 0) redirect('/');
+  const displayRoles = roles.length ? roles : ['super_admin'];
 
   const navItems = [
     { href: '/admin', label: 'Overview', icon: Shield },
     { href: '/admin/businesses', label: 'Businesses', icon: Building2 },
+    { href: '/admin/pricing', label: 'Listing Fees', icon: Tags },
+    { href: '/admin/payment-settings', label: 'Payment Settings', icon: Wallet },
     { href: '/admin/events', label: 'Events', icon: Calendar },
     { href: '/admin/subscriptions', label: 'Subscriptions', icon: CreditCard },
     { href: '/admin/payments', label: 'Payments', icon: CreditCard },
@@ -31,7 +32,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <h1 className="text-2xl font-extrabold">Admin</h1>
             <p className="text-sm text-navy-300 mt-1">{user.email}</p>
             <div className="mt-2 flex flex-wrap gap-1">
-              {roles.map(role => (
+              {displayRoles.map(role => (
                 <span key={role} className="px-2 py-0.5 bg-primary-600 rounded text-xs font-semibold">
                   {role.replace('_', ' ')}
                 </span>

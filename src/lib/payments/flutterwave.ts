@@ -8,15 +8,26 @@ export interface FlutterwaveConfig {
 }
 
 export async function getFlutterwaveConfig(countryCode: string): Promise<FlutterwaveConfig | null> {
-  const supabase = createAdminClient();
+  const envPublicKey = process.env.FLUTTERWAVE_PUBLIC_KEY;
+  const envSecretKey = process.env.FLUTTERWAVE_SECRET_KEY;
+  const envWebhookSecret = process.env.FLUTTERWAVE_WEBHOOK_SECRET;
 
+  if (envPublicKey && envSecretKey && envWebhookSecret) {
+    return {
+      publicKey: envPublicKey,
+      secretKey: envSecretKey,
+      webhookSecret: envWebhookSecret,
+    };
+  }
+
+  const supabase = createAdminClient();
   const { data: gateway, error: gatewayError } = await supabase
     .from('payment_gateways')
     .select('id')
     .eq('provider', 'flutterwave')
     .eq('country_code', countryCode)
     .eq('is_enabled', true)
-    .single();
+    .maybeSingle();
 
   if (gatewayError || !gateway) return null;
 
@@ -46,25 +57,25 @@ export async function initializeFlutterwavePayment(
   email: string,
   txRef: string
 ): Promise<{ link: string }> {
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_APP_URL || '').replace(/\/$/, '');
+  if (!siteUrl) throw new Error('NEXT_PUBLIC_SITE_URL is not configured');
+
   const response = await fetch('https://api.flutterwave.com/v3/payments', {
     method: 'POST',
     headers: {
-      'Authorization': `Bearer ${config.secretKey}`,
+      'Authorization': \`Bearer \${config.secretKey}\`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
       tx_ref: txRef,
       amount,
       currency,
-      redirect_url: `${process.env.NEXT_PUBLIC_SITE_URL}/payments/callback`,
+      redirect_url: \`\${siteUrl}/payments/callback\`,
       customer: { email },
     }),
   });
 
-  if (!response.ok) {
-    throw new Error(`Flutterwave initialization failed: ${response.statusText}`);
-  }
-
+  if (!response.ok) throw new Error(\`Flutterwave initialization failed: \${response.statusText}\`);
   const data = await response.json();
   return data.data;
 }
@@ -75,49 +86,27 @@ export async function verifyFlutterwavePayment(
   expected?: { txRef: string; amount: number; currency: string }
 ): Promise<boolean> {
   if (!/^\d+$/.test(transactionId)) return false;
-
-  const response = await fetch(
-    `https://api.flutterwave.com/v3/transactions/${transactionId}/verify`,
-    {
-      headers: { Authorization: `Bearer ${config.secretKey}` },
-      cache: 'no-store',
-    }
-  );
-
+  const response = await fetch(\`https://api.flutterwave.com/v3/transactions/\${transactionId}/verify\`, {
+    headers: { Authorization: \`Bearer \${config.secretKey}\` },
+    cache: 'no-store',
+  });
   if (!response.ok) return false;
-
   const result = await response.json();
   const payment = result?.data;
-
-  if (result?.status !== 'success' || payment?.status !== 'successful') {
-    return false;
-  }
-
+  if (result?.status !== 'success' || payment?.status !== 'successful') return false;
   if (expected) {
     if (payment.tx_ref !== expected.txRef) return false;
     if (Number(payment.amount) < expected.amount) return false;
-    if (String(payment.currency).toUpperCase() !== expected.currency.toUpperCase()) {
-      return false;
-    }
+    if (String(payment.currency).toUpperCase() !== expected.currency.toUpperCase()) return false;
   }
-
   return true;
 }
-export function verifyFlutterwaveWebhook(
-  config: FlutterwaveConfig,
-  payload: string,
-  signature: string
-): boolean {
+
+export function verifyFlutterwaveWebhook(config: FlutterwaveConfig, payload: string, signature: string): boolean {
   void payload;
-
   if (!config.webhookSecret || !signature) return false;
-
   const crypto = require('node:crypto');
   const expected = Buffer.from(config.webhookSecret, 'utf8');
   const received = Buffer.from(signature, 'utf8');
-
-  return expected.length === received.length &&
-    crypto.timingSafeEqual(expected, received);
+  return expected.length === received.length && crypto.timingSafeEqual(expected, received);
 }
-
-
