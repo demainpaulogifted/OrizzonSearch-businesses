@@ -27,11 +27,10 @@ function defaultHours(): HoursRow[] {
 
 type Category = { id: string; name: string };
 
-export function SubmissionWizard({ draftId, categories, initialPayload, onSuccess }: {
+export function SubmissionWizard({ draftId, categories, initialPayload }: {
   draftId: string;
   categories: Category[];
   initialPayload: any;
-  onSuccess: (slug: string) => void;
 }) {
   const [step, setStep] = useState(1);
   const [state, setState] = useState<ActionState>({ ok: false, message: null, error: null });
@@ -123,7 +122,7 @@ export function SubmissionWizard({ draftId, categories, initialPayload, onSucces
       window.location.assign(paymentUrl);
       return;
     }
-    if (r.ok && r.slug) onSuccess(r.slug);
+    if (r.ok && r.slug) window.location.assign(`/biz/r.slug?pending=1`);
     if (r.error) push(r.error, "error");
     if (r.message && r.ok) push(r.message, "success");
   }

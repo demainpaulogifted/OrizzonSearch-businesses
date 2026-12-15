@@ -14,7 +14,7 @@ on conflict (code) do update set name = excluded.name, symbol = excluded.symbol,
 
 insert into public.countries (code, name, currency_code, phone_code) values
   ('CM','Cameroon','XAF','+237'),
-  ('CI','Cote d'Ivoire','XOF','+225'),
+  ('CI','Cote d''Ivoire','XOF','+225'),
   ('SN','Senegal','XOF','+221'),
   ('ZA','South Africa','ZAR','+27'),
   ('MW','Malawi','MWK','+265'),

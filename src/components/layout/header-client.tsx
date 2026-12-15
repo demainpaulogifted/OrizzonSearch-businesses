@@ -185,7 +185,7 @@ export function HeaderActions({ user, isAdmin }: { user: HeaderUser; isAdmin: bo
   );
 }
 
-export function MobileHeaderActions({ user }: { user: HeaderUser }) {
+export function MobileHeaderActions({ user, isAdmin = false }: { user: HeaderUser; isAdmin?: boolean }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   useEffect(() => setOpen(false), [pathname]);
@@ -210,6 +210,7 @@ export function MobileHeaderActions({ user }: { user: HeaderUser }) {
               { href: "/reviews", label: "My Reviews" },
               { href: "/account", label: "My Account" },
               { href: "/dashboard", label: "Business Workspace" },
+              ...(isAdmin ? [{ href: "/admin", label: "Admin Dashboard" }] : []),
             ].map((l) => (
               <Link key={l.href} href={l.href} className="flex items-center justify-between rounded-lg px-3 py-3 text-[15px] font-medium text-navy-900 hover:bg-soft">
                 {l.label}

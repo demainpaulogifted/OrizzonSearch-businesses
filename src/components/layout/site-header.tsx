@@ -15,7 +15,7 @@ export async function SiteHeader() {
         <Logo withTagline />
         <DesktopNav isAdmin={isAdmin} />
         <HeaderActions user={headerUser} isAdmin={isAdmin} />
-        <MobileHeaderActions user={headerUser} />
+        <MobileHeaderActions user={headerUser} isAdmin={isAdmin} />
       </div>
     </header>
   );

@@ -1,4 +1,5 @@
 'use server';
+import { getCurrentUser, isAllowlistedAdmin, ensureSuperAdmin } from '@/lib/auth/guards';
 
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
@@ -7,11 +8,13 @@ import { redirect } from 'next/navigation';
 export type AdminRole = 'super_admin' | 'finance_admin' | 'business_moderator' | 'event_moderator' | 'support_admin' | 'content_admin';
 
 export async function requireAdmin(requiredRoles?: AdminRole[]): Promise<string> {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
   if (!user) redirect('/login');
+  if (isAllowlistedAdmin(user)) await ensureSuperAdmin(user);
+  const supabase = await createClient();
   const { data: userRoles } = await supabase.from('user_roles').select('role').eq('user_id', user.id);
-  const roles = (userRoles?.map(r => r.role) || []) as AdminRole[];
+  let roles = (userRoles?.map(r => r.role) || []) as AdminRole[];
+  if (roles.length === 0 && isAllowlistedAdmin(user)) roles = ['super_admin'];
   if (roles.length === 0) redirect('/');
   if (requiredRoles && !requiredRoles.some(r => roles.includes(r))) redirect('/admin');
   return user.id;

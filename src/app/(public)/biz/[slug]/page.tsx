@@ -1,17 +1,18 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowLeft, BadgeCheck, Clock, Globe, Heart, MapPin, MessageSquare,
-  Phone, Share2, Star, UserPlus,
+  Phone, Star, UserPlus,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { recordEvent } from "@/lib/analytics";
 import { businessMetadata, localBusinessJsonLd, siteUrl } from "@/lib/seo";
 import { getMySavedBusinessIds, getMyFollowedBusinessIds } from "@/lib/customer/actions";
 import { getCurrentUser } from "@/lib/auth/guards";
-import { Badge, ButtonLink, Card, Stars } from "@/components/ui";
+import { Badge, ButtonLink, Card, Stars, buttonClasses } from "@/components/ui";
+import { ShareButton } from "./share-button";
 import { BusinessGallery } from "@/components/gallery/business-gallery";
 import { ProfileActions } from "./actions";
 
@@ -367,9 +368,7 @@ export default async function BusinessProfilePage({
                 >
                   Get directions
                 </a>
-                <button onClick={() => navigator.clipboard?.writeText(siteUrl(`/biz/${b.slug}`))} className={buttonClasses("outline", "sm")}>
-                  <Share2 className="size-4" /> Share
-                </button>
+                <ShareButton slug={b.slug} />
               </div>
             </Card>
           )}
@@ -391,7 +390,3 @@ function MapEmbed({ lat, lng, name }: { lat: number; lng: number; name: string }
   );
 }
 
-function buttonClasses(variant: "primary" | "outline", size: "sm", className?: string) {
-  const { buttonClasses } = require("@/components/ui");
-  return buttonClasses(variant, size, className);
-}

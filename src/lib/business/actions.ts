@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser } from "@/lib/auth/guards";
 import { uploadBusinessMedia } from "@/lib/storage";
 import { isValidSlug, slugify } from "@/lib/slug";
@@ -53,7 +54,7 @@ type DraftPayload = {
 // Real-time slug availability (used by wizard UI).
 export async function checkSlugAvailability(slug: string): Promise<{ available: boolean; suggested?: string }> {
   if (!isValidSlug(slug)) return { available: false };
-  const supabase = await createClient();
+  const supabase = createAdminClient();
   const { data } = await supabase.from("businesses").select("id").eq("slug", slug).maybeSingle();
   if (!data) return { available: true };
   let n = 2;
@@ -298,11 +299,14 @@ export async function submitBusiness(_prev: ActionState, formData: FormData): Pr
 }
 
 // Helper for wizard UI: fetch draft by id.
-export async function loadDraft(draftId: string | null) {
+export async function loadDraft(draftId: string | null): Promise<Record<string, unknown> | null> {
   if (!draftId) return null;
   const supabase = await createClient();
   const { data } = await supabase.from("submission_drafts").select("payload").eq("id", draftId).maybeSingle();
-  return data?.payload ?? null;
+  const payload = data?.payload;
+  if (!payload) return null;
+  if (typeof payload === "string") { try { return JSON.parse(payload); } catch { return null; } }
+  return payload as Record<string, unknown>;
 }
 
 // Create a draft row on first visit so subsequent saveDraft upserts succeed.
@@ -310,10 +314,7 @@ export async function ensureDraft(draftId: string | null): Promise<string> {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/dashboard/businesses/new");
   const supabase = await createClient();
-  const id = draftId || crypto.randomUUID();
-  await supabase.from("submission_drafts").upsert(
-    { id, owner_id: user.id, payload: "{}" },
-    { onConflict: "id", ignoreDuplicates: true }
-  );
+  const id = draftId || randomUUID();
+  await supabase.from("submission_drafts").upsert({ id, owner_id: user.id, payload: {} }, { onConflict: "id", ignoreDuplicates: true });
   return id;
 }

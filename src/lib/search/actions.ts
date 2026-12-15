@@ -1,8 +1,8 @@
-﻿"use server";
+"use server";
 
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { clampRadius } from "@/lib/geo";
+import { clampRadius, haversineKm } from "@/lib/geo";
 
 const searchSchema = z.object({
   q: z.string().trim().max(120).optional(),
@@ -185,16 +185,15 @@ export async function searchBusinesses(raw: unknown): Promise<SearchOutput> {
   type Row = NonNullable<typeof rows>[number] & {
     business_categories: { name?: string } | null;
     primary_location: { city?: string | null; country_code?: string | null; latitude?: number | null; longitude?: number | null }[];
-    reviews?: { rating: number }[];
+    reviews?: { rating: number; moderation_status?: string }[];
   };
 
   const items: SearchResult[] = (rows ?? []).map((r) => {
     const loc = (r as Row).primary_location?.[0];
-    const ratingRows = ((r as Row).reviews ?? []).filter((x) => typeof x.rating === "number");
+    const ratingRows = ((r as Row).reviews ?? []).filter((x) => typeof x.rating === "number" && x.moderation_status === "approved");
     const rating = ratingRows.length ? ratingRows.reduce((a, x) => a + x.rating, 0) / ratingRows.length : 0;
     let distance: number | null = null;
     if (hasNearMe && loc?.latitude != null && loc.longitude != null) {
-      const { haversineKm } = require("@/lib/geo");
       distance = haversineKm(input.nearMeLat!, input.nearMeLng!, loc.latitude, loc.longitude);
     }
     return {
