@@ -1,0 +1,36 @@
+# Query: .env.local
+# ContextLines: 1
+
+7 results - 4 files
+
+phase1-setup.ps1:
+   135  2. node scripts/scaffold-placeholders.mjs
+   136: 3. Copy .env.example to .env.local and fill in Supabase values (never commit it).
+   137  4. Apply supabase/migrations/* in order (Supabase SQL Editor, or supabase db push).
+
+   184      throw new Error(
+   185:       "Supabase is not configured. Copy .env.example to .env.local and set NEXT_PUBLIC_SUPABASE_URL=https://mzxoamlzvmbuieogowmh.supabase.co and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_TuAAct-QuA-imZqstmGapw_btX9h3OO"
+   186      );
+
+  2026          <p role="alert" className="mb-4 rounded-lg bg-accent-400/15 p-3 text-sm text-navy-700">
+  2027:           Supabase is not configured yet. Fill in <code>.env.local</code> and restart the dev server.
+  2028          </p>
+
+  2765  Write-Host "  2. node scripts/scaffold-placeholders.mjs"
+  2766: Write-Host "  3. copy .env.example .env.local   (then fill in Supabase values)"
+  2767  Write-Host "  4. npm run dev"
+
+README.md:
+  13  2. node scripts/scaffold-placeholders.mjs
+  14: 3. Copy .env.example to .env.local and fill in Supabase values (never commit it).
+  15  4. Apply supabase/migrations/* in order (Supabase SQL Editor, or supabase db push).
+
+src\app\(auth)\login\page.tsx:
+  13          <p role="alert" className="mb-4 rounded-lg bg-accent-400/15 p-3 text-sm text-navy-700">
+  14:           Supabase is not configured yet. Fill in <code>.env.local</code> and restart the dev server.
+  15          </p>
+
+src\lib\env.ts:
+  17      throw new Error(
+  18:       "Supabase is not configured. Copy .env.example to .env.local and set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY."
+  19      );

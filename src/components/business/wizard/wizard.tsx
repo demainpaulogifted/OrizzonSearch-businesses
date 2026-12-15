@@ -1,0 +1,260 @@
+"use client";
+import { useEffect, useState, useTransition } from "react";
+import { useFormStatus } from "react-dom";
+import { useRouter } from "next/navigation";
+import { CheckCircle2, MapPin, Search, Sparkles } from "lucide-react";
+import { Button, Card, Field, Input, Select, Spinner, Textarea } from "@/components/ui";
+import { useToast } from "@/components/toast";
+import { checkSlugAvailability, submitBusiness, saveDraft } from "@/lib/business/actions";
+import type { ActionState } from "@/lib/validation";
+import { isValidSlug, slugify } from "@/lib/slug";
+import { cn } from "@/lib/utils";
+
+const STEPS = [
+  { n: 1, label: "Basic Info", icon: Sparkles },
+  { n: 2, label: "Location", icon: MapPin },
+  { n: 3, label: "SEO & Discovery", icon: Search },
+];
+type HoursRow = { weekday: number; opensAt: string; closesAt: string; isClosed: boolean };
+const DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+function defaultHours(): HoursRow[] {
+  return DAYS.map((_, i) => ({ weekday: i, opensAt: i === 0 ? "10:00" : "09:00", closesAt: "18:00", isClosed: i === 0 }));
+}
+type Category = { id: string; name: string };
+
+export function SubmissionWizard({ draftId, categories, initialPayload }: {
+  draftId: string; categories: Category[]; initialPayload: any;
+}) {
+  const router = useRouter();
+  const [step, setStep] = useState(1);
+  const [state, setState] = useState<ActionState>({ ok: false, message: null, error: null });
+  const [saving, startSaving] = useTransition();
+  const [slugState, setSlugState] = useState<{ available: boolean | null; suggested?: string }>({ available: null });
+  const [logo, setLogo] = useState<{ file: File; dataUrl: string } | null>(null);
+  const { push } = useToast();
+
+  const [form, setForm] = useState(() => ({
+    step1: {
+      name: initialPayload?.step1?.name ?? "", categoryId: initialPayload?.step1?.categoryId ?? categories[0]?.id ?? "",
+      phone: initialPayload?.step1?.phone ?? "", website: initialPayload?.step1?.website ?? "",
+      description: initialPayload?.step1?.description ?? "", tagline: initialPayload?.step1?.tagline ?? "",
+      slug: initialPayload?.step1?.slug ?? "",
+    },
+    step2: {
+      locationName: initialPayload?.step2?.locationName ?? "", countryCode: initialPayload?.step2?.countryCode ?? "NG",
+      stateRegion: initialPayload?.step2?.stateRegion ?? "", city: initialPayload?.step2?.city ?? "",
+      addressLine1: initialPayload?.step2?.addressLine1 ?? "", postalCode: initialPayload?.step2?.postalCode ?? "",
+      latitude: initialPayload?.step2?.latitude ?? "", longitude: initialPayload?.step2?.longitude ?? "",
+    },
+    step3: {
+      keywords: initialPayload?.step3?.keywords ?? "", metaDescription: initialPayload?.step3?.metaDescription ?? "",
+      facebook: initialPayload?.step3?.facebook ?? "", instagram: initialPayload?.step3?.instagram ?? "",
+      twitter: initialPayload?.step3?.twitter ?? "", linkedin: initialPayload?.step3?.linkedin ?? "",
+      whatsapp: initialPayload?.step3?.whatsapp ?? "",
+    },
+    hours: (initialPayload?.hours as HoursRow[] | undefined) ?? defaultHours(),
+  }));
+
+  useEffect(() => {
+    if (form.step1.name && !form.step1.slug) setForm((f) => ({ ...f, step1: { ...f.step1, slug: slugify(f.step1.name) } }));
+  }, [form.step1.name, form.step1.slug]);
+
+  useEffect(() => {
+    const s = form.step1.slug;
+    if (!isValidSlug(s)) { setSlugState({ available: null }); return; }
+    setSlugState({ available: null });
+    const t = setTimeout(async () => {
+      const r = await checkSlugAvailability(s);
+      setSlugState({ available: r.available, suggested: r.suggested });
+    }, 400);
+    return () => clearTimeout(t);
+  }, [form.step1.slug]);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      startSaving(async () => {
+        const fd = new FormData();
+        fd.set("draftId", draftId);
+        fd.set("payload", JSON.stringify({ ...form, logoFile: logo ? { dataUrl: logo.dataUrl, name: logo.file.name, type: logo.file.type } : undefined }));
+        await saveDraft({ ok: false, message: null, error: null }, fd);
+      });
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [form, logo, draftId]);
+
+  function set<K extends keyof typeof form>(k: K, v: (typeof form)[K]) { setForm((f) => ({ ...f, [k]: v })); }
+
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    fd.set("draftId", draftId);
+    const r = await submitBusiness({ ok: false, message: null, error: null }, fd);
+    setState(r);
+    if (r.ok && r.slug) router.push(`/biz/${r.slug}?pending=1`);
+    if (r.error) push(r.error, "error");
+    if (r.message && r.ok) push(r.message, "success");
+  }
+
+  const nextDisabled = step === 1 ? !form.step1.name || !form.step1.slug || slugState.available === false
+    : step === 2 ? !form.step2.locationName || !form.step2.city : false;
+
+  return (
+    <Card className="overflow-hidden">
+      <div className="border-b border-line bg-soft px-4 py-3 md:px-6">
+        <ol className="flex items-center gap-1 md:gap-2">
+          {STEPS.map((s, i) => {
+            const Icon = s.icon; const active = step === s.n; const done = step > s.n;
+            return (
+              <li key={s.n} className="flex flex-1 items-center gap-1">
+                <span className={cn("flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold",
+                  done ? "bg-green-600 text-white" : active ? "bg-primary-600 text-white" : "bg-white text-navy-600 ring-1 ring-line")}>
+                  {done ? <CheckCircle2 className="size-4" /> : s.n}
+                </span>
+                <span className={cn("hidden text-xs font-semibold md:inline", active ? "text-primary-700" : "text-navy-600")}>
+                  <Icon className="mr-1 inline size-3.5" />{s.label}
+                </span>
+                {i < STEPS.length - 1 && <span className="mx-1 h-px flex-1 bg-line md:mx-2" aria-hidden />}
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+      <form onSubmit={onSubmit} className="space-y-5 p-4 md:p-6">
+        <input type="hidden" name="draftId" value={draftId} />
+        <input type="hidden" name="payload" value={JSON.stringify({ ...form, logoFile: logo ? { dataUrl: logo.dataUrl, name: logo.file.name, type: logo.file.type } : undefined })} />
+        {step === 1 && <Step1 form={form.step1} set={(v: any) => set("step1", v)} categories={categories} logo={logo} onLogoChange={setLogo} slugState={slugState} />}
+        {step === 2 && <Step2 form={form.step2} set={(v: any) => set("step2", v)} businessName={form.step1.name} />}
+        {step === 3 && <Step3 form={form.step3} set={(v: any) => set("step3", v)} hours={form.hours} setHours={(v: any) => set("hours", v)} />}
+        {state.error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{state.error}</p>}
+        {state.message && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-700">{state.message}</p>}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4">
+          <p className="text-xs text-navy-600">Draft auto-saves. Your progress is preserved if you close this page.</p>
+          <div className="flex gap-2">
+            {step > 1 && <Button type="button" variant="outline" onClick={() => setStep(step - 1)}>Back</Button>}
+            {step < 3 ? <Button type="button" onClick={() => setStep(step + 1)} disabled={nextDisabled}>Next</Button> : <SubmitButton disabled={saving} />}
+          </div>
+        </div>
+      </form>
+    </Card>
+  );
+}
+
+function SubmitButton({ disabled }: { disabled?: boolean }) {
+  const { pending } = useFormStatus();
+  return <Button type="submit" disabled={disabled || pending}>{pending && <Spinner />} Submit for review</Button>;
+}
+
+function Step1({ form, set, categories, logo, onLogoChange, slugState }: any) {
+  return (
+    <div className="space-y-4">
+      <h2 className="text-lg font-extrabold text-navy-900">Basic information</h2>
+      <div className="grid gap-4 md:grid-cols-2">
+        <Field label="Business name" htmlFor="name"><Input id="name" required maxLength={120} value={form.name} onChange={(e) => set({ ...form, name: e.target.value })} /></Field>
+        <Field label="Category" htmlFor="categoryId">
+          <Select id="categoryId" required value={form.categoryId} onChange={(e) => set({ ...form, categoryId: e.target.value })}>
+            {categories.map((c: Category) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </Select>
+        </Field>
+        <Field label="Primary phone" htmlFor="phone"><Input id="phone" type="tel" maxLength={30} value={form.phone} onChange={(e) => set({ ...form, phone: e.target.value })} /></Field>
+        <Field label="Website" htmlFor="website"><Input id="website" type="url" value={form.website} onChange={(e) => set({ ...form, website: e.target.value })} placeholder="https://" /></Field>
+      </div>
+      <Field label="Tagline (optional)" htmlFor="tagline"><Input id="tagline" maxLength={140} value={form.tagline} onChange={(e) => set({ ...form, tagline: e.target.value })} /></Field>
+      <Field label="Description" htmlFor="description"><Textarea id="description" rows={4} maxLength={2000} value={form.description} onChange={(e) => set({ ...form, description: e.target.value })} /></Field>
+      <div className="grid gap-4 md:grid-cols-[160px_1fr]">
+        <div>
+          <p className="mb-1.5 text-sm font-medium text-navy-900">Logo</p>
+          <label className="grid aspect-square cursor-pointer place-items-center overflow-hidden rounded-lg border-2 border-dashed border-line bg-soft text-xs text-navy-600 hover:border-primary-600">
+            {logo ? <img src={logo.dataUrl} alt="logo preview" className="h-full w-full object-cover" /> : <span className="px-2 text-center">Click to upload</span>}
+            <input type="file" accept="image/*" hidden onChange={(e) => {
+              const f = e.target.files?.[0]; if (!f) return;
+              const r = new FileReader(); r.onload = () => onLogoChange({ file: f, dataUrl: r.result as string }); r.readAsDataURL(f);
+            }} />
+          </label>
+        </div>
+        <Field label="Public URL preview" htmlFor="slug">
+          <div className="flex items-center rounded-lg border border-line bg-white px-3 text-sm">
+            <span className="shrink-0 text-navy-600">/biz/</span>
+            <Input id="slug" required value={form.slug} onChange={(e) => set({ ...form, slug: slugify(e.target.value) })} className="h-11 border-0 px-1 focus:outline-none" />
+          </div>
+          {form.slug && slugState.available === true && <p className="mt-1 text-xs text-green-700">Available</p>}
+          {form.slug && slugState.available === false && (
+            <p className="mt-1 text-xs text-red-600">Taken{slugState.suggested ? ". Try " : ""}
+              {slugState.suggested && <button type="button" onClick={() => set({ ...form, slug: slugState.suggested })} className="font-semibold text-primary-700">{slugState.suggested}</button>}
+            </p>
+          )}
+        </Field>
+      </div>
+    </div>
+  );
+}
+
+function Step2({ form, set, businessName }: any) {
+  function pickFromMap() {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => set({ ...form, latitude: String(pos.coords.latitude.toFixed(6)), longitude: String(pos.coords.longitude.toFixed(6)) }),
+      () => alert("Could not access location. Enter coordinates or choose a city manually."),
+      { enableHighAccuracy: true, timeout: 10000 });
+  }
+  return (
+    <div className="space-y-4">
+      <h2 className="text-lg font-extrabold text-navy-900">Location</h2>
+      <Field label="Location name" htmlFor="locationName">
+        <Input id="locationName" required maxLength={120} value={form.locationName} onChange={(e) => set({ ...form, locationName: e.target.value })} placeholder={businessName ? `e.g. ${businessName} - Lagos` : "Main branch"} />
+      </Field>
+      <div className="grid gap-4 md:grid-cols-3">
+        <Field label="Country" htmlFor="countryCode">
+          <Select id="countryCode" value={form.countryCode} onChange={(e) => set({ ...form, countryCode: e.target.value })}>
+            <option value="NG">Nigeria</option><option value="GH">Ghana</option><option value="GB">United Kingdom</option><option value="US">United States</option>
+          </Select>
+        </Field>
+        <Field label="State / region" htmlFor="stateRegion"><Input id="stateRegion" maxLength={80} value={form.stateRegion} onChange={(e) => set({ ...form, stateRegion: e.target.value })} /></Field>
+        <Field label="City" htmlFor="city"><Input id="city" required maxLength={80} value={form.city} onChange={(e) => set({ ...form, city: e.target.value })} /></Field>
+      </div>
+      <Field label="Street address" htmlFor="addressLine1"><Input id="addressLine1" maxLength={200} value={form.addressLine1} onChange={(e) => set({ ...form, addressLine1: e.target.value })} /></Field>
+      <div className="grid gap-4 md:grid-cols-3">
+        <Field label="Postal code" htmlFor="postalCode"><Input id="postalCode" maxLength={20} value={form.postalCode} onChange={(e) => set({ ...form, postalCode: e.target.value })} /></Field>
+        <Field label="Latitude" htmlFor="latitude"><Input id="latitude" type="number" step="any" value={form.latitude} onChange={(e) => set({ ...form, latitude: e.target.value })} /></Field>
+        <Field label="Longitude" htmlFor="longitude"><Input id="longitude" type="number" step="any" value={form.longitude} onChange={(e) => set({ ...form, longitude: e.target.value })} /></Field>
+      </div>
+      <Button type="button" variant="outline" onClick={pickFromMap}><MapPin className="size-4" /> Use my current location</Button>
+    </div>
+  );
+}
+
+function Step3({ form, set, hours, setHours }: any) {
+  return (
+    <div className="space-y-4">
+      <h2 className="text-lg font-extrabold text-navy-900">SEO & discovery</h2>
+      <Field label="Keywords (comma-separated)" htmlFor="keywords"><Input id="keywords" maxLength={500} value={form.keywords} onChange={(e) => set({ ...form, keywords: e.target.value })} /></Field>
+      <Field label="Meta description (max 200)" htmlFor="metaDescription"><Textarea id="metaDescription" rows={2} maxLength={200} value={form.metaDescription} onChange={(e) => set({ ...form, metaDescription: e.target.value })} /></Field>
+      <div>
+        <p className="mb-2 text-sm font-bold text-navy-900">Operating hours</p>
+        <div className="space-y-1.5 rounded-lg border border-line p-3">
+          {hours.map((h: HoursRow) => (
+            <div key={h.weekday} className="grid grid-cols-[100px_1fr_auto] items-center gap-2">
+              <span className="text-xs font-semibold text-navy-700">{DAYS[h.weekday]}</span>
+              {h.isClosed ? <span className="text-xs text-navy-600">Closed</span> : (
+                <div className="flex items-center gap-2">
+                  <Input type="time" value={h.opensAt} className="h-9" onChange={(e) => { const n = [...hours]; n[h.weekday] = { ...h, opensAt: e.target.value }; setHours(n); }} />
+                  <span className="text-xs text-navy-600">to</span>
+                  <Input type="time" value={h.closesAt} className="h-9" onChange={(e) => { const n = [...hours]; n[h.weekday] = { ...h, closesAt: e.target.value }; setHours(n); }} />
+                </div>
+              )}
+              <label className="flex items-center gap-1 text-xs text-navy-600">
+                <input type="checkbox" checked={h.isClosed} onChange={(e) => { const n = [...hours]; n[h.weekday] = { ...h, isClosed: e.target.checked }; setHours(n); }} /> Closed
+              </label>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="grid gap-3 md:grid-cols-2">
+        {[["facebook","Facebook"],["instagram","Instagram"],["twitter","X / Twitter"],["linkedin","LinkedIn"],["whatsapp","WhatsApp"]].map(([k, label]) => (
+          <Field key={k} label={`${label} URL`} htmlFor={k}>
+            <Input id={k} type="url" value={form[k]} onChange={(e) => set({ ...form, [k]: e.target.value })} placeholder="https://" />
+          </Field>
+        ))}
+      </div>
+    </div>
+  );
+}
