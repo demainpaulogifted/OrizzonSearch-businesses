@@ -1,4 +1,4 @@
-﻿import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import {
   getFlutterwaveConfig,
@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
 
   const { data: transaction, error: transactionError } = await supabase
     .from('transactions')
-    .select('id, gateway_id, gateway_transaction_id, amount, currency, payment_status')
+    .select('id, gateway_id, gateway_transaction_id, amount, currency, payment_status, transaction_type, business_id')
     .eq('gateway_transaction_id', txRef)
     .maybeSingle();
 
@@ -37,6 +37,12 @@ export async function POST(request: NextRequest) {
   }
 
   if (transaction.payment_status === 'successful') {
+    if (transaction.transaction_type === 'listing_fee' && transaction.business_id) {
+      await supabase.from('businesses')
+        .update({ submission_status: 'submitted', submitted_at: new Date().toISOString() })
+        .eq('id', transaction.business_id)
+        .eq('submission_status', 'payment_pending');
+    }
     return NextResponse.json({ received: true });
   }
 
@@ -82,6 +88,17 @@ export async function POST(request: NextRequest) {
 
   if (updateError) {
     return NextResponse.json({ error: 'Could not update transaction' }, { status: 500 });
+  }
+
+  if (transaction.transaction_type === 'listing_fee' && transaction.business_id) {
+    const { error: businessError } = await supabase
+      .from('businesses')
+      .update({ submission_status: 'submitted', submitted_at: new Date().toISOString() })
+      .eq('id', transaction.business_id)
+      .eq('submission_status', 'payment_pending');
+    if (businessError) {
+      return NextResponse.json({ error: 'Payment was recorded but submission could not be queued' }, { status: 500 });
+    }
   }
 
   return NextResponse.json({ received: true });

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
@@ -118,6 +118,11 @@ export function SubmissionWizard({ draftId, categories, initialPayload, onSucces
     fd.set("draftId", draftId);
     const r = await submitBusiness({ ok: false, message: null, error: null }, fd);
     setState(r);
+    const paymentUrl = (r as typeof r & { paymentUrl?: string }).paymentUrl;
+    if (r.ok && paymentUrl) {
+      window.location.assign(paymentUrl);
+      return;
+    }
     if (r.ok && r.slug) onSuccess(r.slug);
     if (r.error) push(r.error, "error");
     if (r.message && r.ok) push(r.message, "success");
@@ -349,6 +354,17 @@ function Step2({
             <option value="GH">Ghana</option>
             <option value="GB">United Kingdom</option>
             <option value="US">United States</option>
+
+            <option value="CM">Cameroon</option>
+            <option value="CI">Cote d'Ivoire</option>
+            <option value="SN">Senegal</option>
+            <option value="ZA">South Africa</option>
+            <option value="MW">Malawi</option>
+            <option value="KE">Kenya</option>
+            <option value="UG">Uganda</option>
+            <option value="RW">Rwanda</option>
+            <option value="TZ">Tanzania</option>
+            <option value="EG">Egypt</option>
           </Select>
         </Field>
         <Field label="State / region" htmlFor="stateRegion">

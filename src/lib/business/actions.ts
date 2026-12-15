@@ -8,6 +8,8 @@ import { getCurrentUser } from "@/lib/auth/guards";
 import { uploadBusinessMedia } from "@/lib/storage";
 import { isValidSlug, slugify } from "@/lib/slug";
 import { initialActionState, type ActionState } from "@/lib/validation";
+import { randomUUID } from "node:crypto";
+import { getFlutterwaveConfig, initializeFlutterwavePayment } from "@/lib/payments/flutterwave";
 
 const basicSchema = z.object({
   name: z.string().trim().min(2, "Business name is required.").max(120),
@@ -21,7 +23,7 @@ const basicSchema = z.object({
 
 const locationSchema = z.object({
   locationName: z.string().trim().min(2, "Location name is required.").max(120),
-  countryCode: z.string().length(2).optional().or(z.literal("")),
+  countryCode: z.string().length(2, "Choose the business country."),
   stateRegion: z.string().trim().max(80).optional().or(z.literal("")),
   city: z.string().trim().max(80).optional().or(z.literal("")),
   addressLine1: z.string().trim().max(200).optional().or(z.literal("")),
@@ -83,7 +85,7 @@ export async function saveDraft(_prev: ActionState, formData: FormData): Promise
 
 // Final submit: creates business + location + keywords/hours/social.
 // Returns { ok, message, businessId, locationId, slug } on success.
-export async function submitBusiness(_prev: ActionState, formData: FormData): Promise<ActionState & { businessId?: string; locationId?: string; slug?: string }> {
+export async function submitBusiness(_prev: ActionState, formData: FormData): Promise<ActionState & { businessId?: string; locationId?: string; slug?: string; paymentUrl?: string }> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, message: null, error: "You must be signed in." };
 
@@ -104,6 +106,62 @@ export async function submitBusiness(_prev: ActionState, formData: FormData): Pr
   }
 
   const supabase = await createClient();
+  const db = supabase as any;
+  if (!user.email) return { ok: false, message: null, error: "Your account needs an email address before payment." };
+
+  const countryCode = step2.data.countryCode;
+  const { data: fee, error: feeError } = await db
+    .from("listing_fee_prices")
+    .select("id, country_code, currency_code, amount")
+    .eq("country_code", countryCode)
+    .eq("is_active", true)
+    .maybeSingle();
+  if (feeError || !fee || Number(fee.amount) <= 0) {
+    return { ok: false, message: null, error: "A listing fee has not been configured for this country yet. Please contact support." };
+  }
+
+  const { data: supportedCurrency } = await db
+    .from("flutterwave_country_currencies")
+    .select("currency_code")
+    .eq("country_code", countryCode)
+    .eq("currency_code", fee.currency_code)
+    .maybeSingle();
+  if (!supportedCurrency) {
+    return { ok: false, message: null, error: "The configured listing currency is not enabled for Flutterwave collections in this country." };
+  }
+
+  const { data: gateway } = await db
+    .from("payment_gateways")
+    .select("id")
+    .eq("provider", "flutterwave")
+    .eq("country_code", countryCode)
+    .eq("is_enabled", true)
+    .maybeSingle();
+  if (!gateway) {
+    return { ok: false, message: null, error: "Flutterwave is not enabled for this country yet." };
+  }
+
+  const flutterwaveConfig = await getFlutterwaveConfig(countryCode);
+  if (!flutterwaveConfig) {
+    return { ok: false, message: null, error: "Flutterwave credentials are not fully configured for this country." };
+  }
+
+  const txRef = `ORZ-LIST-${randomUUID()}`;
+  let paymentUrl: string;
+  try {
+    const checkout = await initializeFlutterwavePayment(
+      flutterwaveConfig,
+      Number(fee.amount),
+      fee.currency_code,
+      user.email,
+      txRef
+    );
+    paymentUrl = checkout.link;
+    if (!paymentUrl || !/^https:\/\//i.test(paymentUrl)) throw new Error("Invalid checkout link");
+  } catch {
+    return { ok: false, message: null, error: "Could not initialize Flutterwave checkout. Please try again." };
+  }
+
   const slugCheck = await checkSlugAvailability(step1.data.slug);
   if (!slugCheck.available) {
     return { ok: false, message: null, error: `URL "${step1.data.slug}" is taken${slugCheck.suggested ? ` - try ${slugCheck.suggested}` : ""}.` };
@@ -134,7 +192,7 @@ export async function submitBusiness(_prev: ActionState, formData: FormData): Pr
       website: step1.data.website || null,
       logo_url: logoUrl,
       meta_description: step3.data.metaDescription || null,
-      submission_status: "submitted",
+      submission_status: "payment_pending",
       moderation_status: "pending_review",
       verification_status: "unverified",
       publication_status: "unpublished",
@@ -202,17 +260,40 @@ export async function submitBusiness(_prev: ActionState, formData: FormData): Pr
     );
   }
 
+  // Persist the immutable price/currency snapshot before returning the checkout URL.
+  const { error: transactionError } = await db.from("transactions").insert({
+    user_id: user.id,
+    business_id: biz.id,
+    business_location_id: loc.id,
+    transaction_type: "listing_fee",
+    gateway_id: gateway.id,
+    gateway_transaction_id: txRef,
+    amount: Number(fee.amount),
+    currency: fee.currency_code,
+    payment_status: "pending",
+    metadata: {
+      country_code: countryCode,
+      listing_fee_price_id: fee.id,
+      price_snapshot_amount: Number(fee.amount),
+      currency_snapshot: fee.currency_code,
+    },
+  });
+  if (transactionError) {
+    await db.from("businesses").delete().eq("id", biz.id);
+    return { ok: false, message: null, error: "Could not create the payment record. Your saved draft is still available; please try again." };
+  }
   // Clean up draft.
   await supabase.from("submission_drafts").delete().eq("id", formData.get("draftId"));
 
   revalidatePath("/dashboard/businesses");
   return {
     ok: true,
-    message: "Business submitted for review. You'll be notified when it's approved.",
+    message: "Your business details are saved. Complete the listing payment to submit it for review.",
     error: null,
     businessId: biz.id,
     locationId: loc.id,
     slug: step1.data.slug,
+    paymentUrl,
   };
 }
 

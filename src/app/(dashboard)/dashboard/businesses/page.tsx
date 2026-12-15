@@ -12,7 +12,7 @@ export default async function MyBusinessesPage() {
   const supabase = await createClient();
   const { data: businesses } = await supabase
     .from("businesses")
-    .select("id,name,slug,verification_status,moderation_status,publication_status,created_at,logo_url")
+    .select("id,name,slug,verification_status,moderation_status,publication_status,created_at,logo_url,rejection_reason")
     .eq("owner_id", user.id)
     .order("created_at", { ascending: false });
 
@@ -78,6 +78,12 @@ export default async function MyBusinessesPage() {
                       {published ? "live" : "not published"}
                     </Badge>
                   </div>
+                  {b.moderation_status === "rejected" && b.rejection_reason && (
+                    <div className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3">
+                      <p className="text-xs font-bold text-red-800">Reason for rejection</p>
+                      <p className="mt-1 text-sm text-red-700">{b.rejection_reason}</p>
+                    </div>
+                  )}
                 </div>
               </div>
               <div className="flex gap-2 border-t border-line p-3">
