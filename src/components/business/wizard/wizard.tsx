@@ -1,11 +1,12 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
 import { CheckCircle2, MapPin, Search, Sparkles, Star } from "lucide-react";
 import { Button, Card, Field, Input, Select, Spinner, Textarea, buttonClasses } from "@/components/ui";
 import { useToast } from "@/components/toast";
-import { checkSlugAvailability, submitBusiness, saveDraft, type ActionState } from "@/lib/business/actions";
+import { checkSlugAvailability, submitBusiness, saveDraft } from "@/lib/business/actions";
+import type { ActionState } from "@/lib/validation";
 import { isValidSlug, slugify } from "@/lib/slug";
 import { cn } from "@/lib/utils";
 
@@ -299,7 +300,7 @@ function Step1({
                 className="h-11 border-0 px-0 focus:ring-0" />
             </div>
             {form.slug && slugState.available === true && (
-              <p className="mt-1 text-xs text-green-700">âœ“ Available</p>
+              <p className="mt-1 text-xs text-green-700">Ã¢Å“â€œ Available</p>
             )}
             {form.slug && slugState.available === false && (
               <p className="mt-1 text-xs text-red-600">

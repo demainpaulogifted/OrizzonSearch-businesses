@@ -1,8 +1,8 @@
-import { createClient } from '@/lib/supabase/server';
+﻿import { createClient } from '@/lib/supabase/server';
 import { Settings, Globe, CreditCard } from 'lucide-react';
 
 export default async function AdminSettingsPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: countries } = await supabase
     .from('countries').select('*, country_payment_gateways(*)').order('code');
 
@@ -24,14 +24,14 @@ export default async function AdminSettingsPage() {
                     <h3 className="font-semibold text-navy-900">{country.name}</h3>
                     <p className="text-sm text-navy-600">{country.code} - {country.currency_code}</p>
                   </div>
-                  <span className={px-3 py-1 rounded-full text-xs font-semibold }>{country.is_active ? 'Active' : 'Inactive'}</span>
+                  <span className="px-3 py-1 rounded-full text-xs font-semibold">{country.is_active ? 'Active' : 'Inactive'}</span>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {gateways.map(gw => (
                     <div key={gw.id} className="flex items-center gap-2 px-3 py-2 bg-navy-50 rounded-lg">
                       <CreditCard className="size-4 text-primary-600" />
                       <span className="text-sm font-medium text-navy-900">{gw.gateway}</span>
-                      <span className={	ext-xs px-2 py-0.5 rounded }>{gw.is_enabled ? 'Enabled' : 'Disabled'}</span>
+                      <span className="text-xs px-2 py-0.5 rounded">{gw.is_enabled ? 'Enabled' : 'Disabled'}</span>
                     </div>
                   ))}
                 </div>
@@ -43,3 +43,5 @@ export default async function AdminSettingsPage() {
     </div>
   );
 }
+
+

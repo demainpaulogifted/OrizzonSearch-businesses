@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server';
+﻿import { createAdminClient } from '@/lib/supabase/admin';
 import { decrypt } from '@/lib/encryption';
 
 export interface FlutterwaveConfig {
@@ -8,7 +8,7 @@ export interface FlutterwaveConfig {
 }
 
 export async function getFlutterwaveConfig(countryCode: string): Promise<FlutterwaveConfig | null> {
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   const { data: gateway, error: gatewayError } = await supabase
     .from('payment_gateways')
@@ -71,26 +71,53 @@ export async function initializeFlutterwavePayment(
 
 export async function verifyFlutterwavePayment(
   config: FlutterwaveConfig,
-  transactionId: string
+  transactionId: string,
+  expected?: { txRef: string; amount: number; currency: string }
 ): Promise<boolean> {
-  const response = await fetch(`https://api.flutterwave.com/v3/transactions/${transactionId}/verify`, {
-    headers: { 'Authorization': `Bearer ${config.secretKey}` },
-  });
+  if (!/^\d+$/.test(transactionId)) return false;
+
+  const response = await fetch(
+    `https://api.flutterwave.com/v3/transactions/${transactionId}/verify`,
+    {
+      headers: { Authorization: `Bearer ${config.secretKey}` },
+      cache: 'no-store',
+    }
+  );
 
   if (!response.ok) return false;
-  const data = await response.json();
-  return data.data.status === 'successful';
-}
 
+  const result = await response.json();
+  const payment = result?.data;
+
+  if (result?.status !== 'success' || payment?.status !== 'successful') {
+    return false;
+  }
+
+  if (expected) {
+    if (payment.tx_ref !== expected.txRef) return false;
+    if (Number(payment.amount) < expected.amount) return false;
+    if (String(payment.currency).toUpperCase() !== expected.currency.toUpperCase()) {
+      return false;
+    }
+  }
+
+  return true;
+}
 export function verifyFlutterwaveWebhook(
   config: FlutterwaveConfig,
   payload: string,
   signature: string
 ): boolean {
-  const crypto = require('crypto');
-  const hash = crypto
-    .createHmac('sha256', config.webhookSecret)
-    .update(payload)
-    .digest('hex');
-  return hash === signature;
+  void payload;
+
+  if (!config.webhookSecret || !signature) return false;
+
+  const crypto = require('node:crypto');
+  const expected = Buffer.from(config.webhookSecret, 'utf8');
+  const received = Buffer.from(signature, 'utf8');
+
+  return expected.length === received.length &&
+    crypto.timingSafeEqual(expected, received);
 }
+
+

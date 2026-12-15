@@ -1,8 +1,8 @@
-import { createClient } from '@/lib/supabase/server';
+﻿import { createClient } from '@/lib/supabase/server';
 import { Building2, Calendar, CreditCard, Users, Activity, AlertCircle } from 'lucide-react';
 
 export default async function AdminOverview() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const [bizCount, pendingBiz, eventCount, pendingEvents, subsCount, userCount] = await Promise.all([
     supabase.from('businesses').select('*', { count: 'exact', head: true }),
     supabase.from('businesses').select('*', { count: 'exact', head: true }).eq('moderation_status', 'pending_review'),
@@ -27,11 +27,11 @@ export default async function AdminOverview() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {stats.map(stat => (
           <div key={stat.label} className="bg-white rounded-xl p-6 shadow-sm border border-line">
-            <div className={${stat.color} p-3 rounded-lg inline-block mb-4}>
+            <div className={`${stat.color} p-3 rounded-lg inline-block mb-4`}>
               <stat.icon className="size-6 text-white" />
             </div>
             <p className="text-sm text-navy-600 mb-1">{stat.label}</p>
-            <p className="text-3xl font-extrabold text-navy-900">{stat.count}</p>
+            <p className="text-3xl font-extrabold text-navy-900">{stat.value}</p>
           </div>
         ))}
       </div>

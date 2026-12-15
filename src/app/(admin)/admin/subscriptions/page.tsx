@@ -1,7 +1,7 @@
-import { createClient } from '@/lib/supabase/server';
+﻿import { createClient } from '@/lib/supabase/server';
 
 export default async function AdminSubscriptionsPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: subs } = await supabase
     .from('subscriptions').select('*, businesses(name), business_plans(name), profiles(full_name, email)')
     .order('created_at', { ascending: false }).limit(100);
@@ -36,7 +36,7 @@ export default async function AdminSubscriptionsPage() {
                     <span className="px-2 py-1 bg-primary-100 text-primary-700 rounded text-xs font-semibold">{plan?.name}</span>
                   </td>
                   <td className="p-4">
-                    <span className={px-2 py-1 rounded text-xs font-semibold }>{sub.status}</span>
+                    <span className="px-2 py-1 rounded text-xs font-semibold">{sub.status}</span>
                   </td>
                   <td className="p-4 text-sm text-navy-600">{new Date(sub.ends_at).toLocaleDateString()}</td>
                 </tr>

@@ -1,11 +1,8 @@
-'use server';
+﻿'use server';
 
 import { createClient } from '@/lib/supabase/server';
 import { calculatePrice } from '@/lib/pricing';
-import { getPaystackConfig, initializePaystackPayment } from './paystack';
 import { getFlutterwaveConfig, initializeFlutterwavePayment } from './flutterwave';
-import { getStripeConfig, initializeStripePayment } from './stripe';
-import { getPayPalConfig, initializePayPalPayment } from './paypal';
 import { randomUUID } from 'crypto';
 
 export async function initiatePayment(
@@ -22,90 +19,57 @@ export async function initiatePayment(
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) return { success: false, error: 'Unauthorized' };
+  if (!user.email) return { success: false, error: 'Your account needs an email address to make a payment' };
 
-  // Calculate price on backend (never trust client amounts)
+  if (gateway !== 'flutterwave') {
+    return { success: false, error: 'Only Flutterwave payments are currently supported' };
+  }
+
   let pricing;
   try {
     pricing = await calculatePrice(priceableType, priceableId, country, currency, discountCode);
   } catch (err: any) {
-    return { success: false, error: err.message };
+    return { success: false, error: err?.message || 'Unable to calculate payment amount' };
   }
 
-  // Get gateway config
+  const config = await getFlutterwaveConfig(country);
+  if (!config) {
+    return { success: false, error: 'Flutterwave is not configured for this country' };
+  }
+
+  const txRef = `ORZ_${randomUUID()}`;
+
   let paymentUrl: string;
-  let gatewayTxnId: string;
-
-  if (gateway === 'paystack') {
-    const config = await getPaystackConfig(country);
-    if (!config) return { success: false, error: 'Paystack not configured for this country' };
-
-    const reference = `ORZ_${randomUUID()}`;
-    const result = await initializePaystackPayment(
-      config,
-      pricing.finalPrice,
-      pricing.currency,
-      user.email!,
-      reference
-    );
-    paymentUrl = result.authorization_url;
-    gatewayTxnId = reference;
-  } else if (gateway === 'flutterwave') {
-    const config = await getFlutterwaveConfig(country);
-    if (!config) return { success: false, error: 'Flutterwave not configured for this country' };
-
-    const txRef = `ORZ_${randomUUID()}`;
+  try {
     const result = await initializeFlutterwavePayment(
       config,
       pricing.finalPrice,
       pricing.currency,
-      user.email!,
+      user.email,
       txRef
     );
     paymentUrl = result.link;
-    gatewayTxnId = txRef;
-  } else if (gateway === 'stripe') {
-    const config = await getStripeConfig(country);
-    if (!config) return { success: false, error: 'Stripe not configured for this country' };
-
-    const result = await initializeStripePayment(
-      config,
-      pricing.finalPrice,
-      pricing.currency,
-      user.email!,
-      metadata || {}
-    );
-    paymentUrl = result.url;
-    gatewayTxnId = result.sessionId;
-  } else if (gateway === 'paypal') {
-    const config = await getPayPalConfig(country);
-    if (!config) return { success: false, error: 'PayPal not configured for this country' };
-
-    const result = await initializePayPalPayment(
-      config,
-      pricing.finalPrice,
-      pricing.currency,
-      `OrizzonSearch Business - ${transactionType}`
-    );
-    paymentUrl = result.approvalUrl;
-    gatewayTxnId = result.orderId;
-  } else {
-    return { success: false, error: 'Unsupported payment gateway' };
+  } catch {
+    return { success: false, error: 'Unable to initialize Flutterwave payment' };
   }
 
-  // Create pending transaction
-  const { data: gatewayData } = await supabase
+  const { data: gatewayData, error: gatewayError } = await supabase
     .from('payment_gateways')
     .select('id')
-    .eq('provider', gateway)
+    .eq('provider', 'flutterwave')
     .eq('country_code', country)
     .single();
 
-  await supabase.from('transactions').insert({
+  if (gatewayError || !gatewayData) {
+    return { success: false, error: 'Flutterwave payment configuration was not found' };
+  }
+
+  const { error: transactionError } = await supabase.from('transactions').insert({
     user_id: user.id,
     transaction_type: transactionType,
     related_id: priceableId,
-    gateway_id: gatewayData?.id,
-    gateway_transaction_id: gatewayTxnId,
+    gateway_id: gatewayData.id,
+    gateway_transaction_id: txRef,
     amount: pricing.finalPrice,
     currency: pricing.currency,
     payment_status: 'pending',
@@ -116,6 +80,10 @@ export async function initiatePayment(
       discountId: pricing.discountId,
     },
   });
+
+  if (transactionError) {
+    return { success: false, error: 'Could not save the pending transaction. Please contact support before retrying.' };
+  }
 
   return { success: true, paymentUrl };
 }

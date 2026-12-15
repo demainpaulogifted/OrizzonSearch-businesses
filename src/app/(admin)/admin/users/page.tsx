@@ -1,8 +1,8 @@
-import { createClient } from '@/lib/supabase/server';
+﻿import { createClient } from '@/lib/supabase/server';
 import { Users } from 'lucide-react';
 
 export default async function AdminUsersPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: profiles } = await supabase
     .from('profiles').select('*, user_roles(role)')
     .order('created_at', { ascending: false }).limit(100);

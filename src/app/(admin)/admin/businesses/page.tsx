@@ -1,10 +1,10 @@
-import { createClient } from '@/lib/supabase/server';
+﻿import { createClient } from '@/lib/supabase/server';
 import Link from 'next/link';
 import { Building2 } from 'lucide-react';
 import { ApproveButton, RejectButton, SuspendButton } from './actions-client';
 
 export default async function AdminBusinessesPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: businesses } = await supabase
     .from('businesses').select('*, profiles(full_name, email)')
     .order('created_at', { ascending: false }).limit(100);
@@ -34,7 +34,7 @@ export default async function AdminBusinessesPage() {
                       </div>
                       <div>
                         <p className="font-semibold text-navy-900">{business.name}</p>
-                        <Link href={/biz/} className="text-xs text-primary-600 hover:underline">
+                        <Link href={`/biz/${business.slug}`} className="text-xs text-primary-600 hover:underline">
                           View public page
                         </Link>
                       </div>
@@ -46,7 +46,7 @@ export default async function AdminBusinessesPage() {
                   </td>
                   <td className="p-4">
                     <div className="flex gap-1">
-                      <span className={px-2 py-1 rounded text-xs font-semibold }>{business.moderation_status}</span>
+                      <span className="px-2 py-1 rounded text-xs font-semibold">{business.moderation_status}</span>
                     </div>
                   </td>
                   <td className="p-4">

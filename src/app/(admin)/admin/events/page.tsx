@@ -1,8 +1,8 @@
-import { createClient } from '@/lib/supabase/server';
+﻿import { createClient } from '@/lib/supabase/server';
 import { ApproveEventButton, RejectEventButton } from './actions-client';
 
 export default async function AdminEventsPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: events } = await supabase
     .from('events').select('*, businesses(name)')
     .order('created_at', { ascending: false }).limit(100);
@@ -33,7 +33,7 @@ export default async function AdminEventsPage() {
                   <td className="p-4 text-sm text-navy-900">{business?.name}</td>
                   <td className="p-4 text-sm text-navy-600">{new Date(event.starts_at).toLocaleDateString()}</td>
                   <td className="p-4">
-                    <span className={px-2 py-1 rounded text-xs font-semibold }>{event.status}</span>
+                    <span className="px-2 py-1 rounded text-xs font-semibold">{event.status}</span>
                   </td>
                   <td className="p-4">
                     <div className="flex gap-2 justify-end">

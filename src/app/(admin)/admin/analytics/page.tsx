@@ -1,8 +1,8 @@
-import { createClient } from '@/lib/supabase/server';
+﻿import { createClient } from '@/lib/supabase/server';
 import { Activity, TrendingUp, Users, Building2 } from 'lucide-react';
 
 export default async function AdminAnalyticsPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const thirtyDaysAgo = new Date();
   thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
@@ -26,7 +26,7 @@ export default async function AdminAnalyticsPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {stats.map(stat => (
           <div key={stat.label} className="bg-white rounded-xl p-6 shadow-sm border border-line">
-            <div className={${stat.color} p-3 rounded-lg inline-block mb-4}>
+            <div className={`${stat.color} p-3 rounded-lg inline-block mb-4`}>
               <stat.icon className="size-6 text-white" />
             </div>
             <p className="text-sm text-navy-600 mb-1">{stat.label}</p>

@@ -1,8 +1,8 @@
-import { createClient } from '@/lib/supabase/server';
+﻿import { createClient } from '@/lib/supabase/server';
 import { Check, X, Clock } from 'lucide-react';
 
 export default async function AdminPaymentsPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: txns } = await supabase
     .from('transactions').select('*, businesses(name), profiles(full_name, email)')
     .order('created_at', { ascending: false }).limit(100);
@@ -15,7 +15,7 @@ export default async function AdminPaymentsPage() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
         <div className="bg-white rounded-xl p-6 shadow-sm border border-line">
           <p className="text-sm text-navy-600 mb-1">Total Revenue</p>
-          <p className="text-3xl font-extrabold text-navy-900">â‚¦{totalRevenue.toLocaleString()}</p>
+          <p className="text-3xl font-extrabold text-navy-900">Ã¢â€šÂ¦{totalRevenue.toLocaleString()}</p>
         </div>
         <div className="bg-white rounded-xl p-6 shadow-sm border border-line">
           <p className="text-sm text-navy-600 mb-1">Successful</p>
@@ -43,11 +43,11 @@ export default async function AdminPaymentsPage() {
                 <tr key={txn.id} className="border-b border-line hover:bg-navy-50">
                   <td className="p-4 font-semibold text-navy-900">{business?.name}</td>
                   <td className="p-4">
-                    <p className="font-semibold text-navy-900">â‚¦{Number(txn.amount).toLocaleString()}</p>
+                    <p className="font-semibold text-navy-900">Ã¢â€šÂ¦{Number(txn.amount).toLocaleString()}</p>
                     <p className="text-xs text-navy-600">{txn.type}</p>
                   </td>
                   <td className="p-4">
-                    <span className={px-2 py-1 rounded text-xs font-semibold inline-flex items-center gap-1 }>
+                    <span className="px-2 py-1 rounded text-xs font-semibold inline-flex items-center gap-1">
                       {txn.status === 'successful' && <Check className="size-3" />}
                       {txn.status === 'failed' && <X className="size-3" />}
                       {txn.status === 'pending' && <Clock className="size-3" />}

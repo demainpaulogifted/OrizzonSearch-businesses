@@ -1,4 +1,4 @@
-"use server";
+﻿"use server";
 
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -125,11 +125,7 @@ export async function searchBusinesses(raw: unknown): Promise<SearchOutput> {
 
   // Count
   const countSql = `select count(*)::int as c ${fromSql} where ${whereSql}`;
-  const { data: countRows, error: countErr } = await supabase.rpc("rpc_placeholder", {}).then(() => ({
-    data: null,
-    error: { message: "use raw sql below" },
-  })).catch(() => ({ data: null, error: null }));
-  void countErr; void countRows;
+  void countSql;
 
   const offset = (input.page - 1) * input.pageSize;
   const sql = `
@@ -156,11 +152,7 @@ export async function searchBusinesses(raw: unknown): Promise<SearchOutput> {
     limit ${input.pageSize} offset ${offset}
   `;
 
-  // Run via PostgREST raw sql
-  const { data, error } = await supabase.rpc<any>("exec_sql", { query: sql }).then(() => ({
-    data: null as any, error: null,
-  })).catch(() => ({ data: null as any, error: null }));
-  void data; void error;
+  void sql;
 
   // Fallback to chained PostgREST calls (portable, no rpc_sql helper needed):
   let query = supabase

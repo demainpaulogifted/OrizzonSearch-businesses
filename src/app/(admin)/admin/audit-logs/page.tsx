@@ -1,8 +1,8 @@
-import { createClient } from '@/lib/supabase/server';
+﻿import { createClient } from '@/lib/supabase/server';
 import { FileText, User } from 'lucide-react';
 
 export default async function AdminAuditLogsPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: logs } = await supabase
     .from('audit_logs').select('*')
     .order('created_at', { ascending: false }).limit(200);

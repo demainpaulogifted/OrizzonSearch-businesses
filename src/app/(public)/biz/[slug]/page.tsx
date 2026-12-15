@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -45,7 +45,7 @@ export default async function BusinessProfilePage({
   const { data: b } = await supabase
     .from("businesses")
     .select(`
-      id, name, slug, tagline, description, logo_url, cover_image_url, primary_phone, website,
+      id, owner_id, name, slug, tagline, description, logo_url, cover_image_url, primary_phone, website,
       verification_status, moderation_status, publication_status, meta_description,
       category:business_categories(id, name, slug),
       primary_location:business_locations!inner(
@@ -80,7 +80,7 @@ export default async function BusinessProfilePage({
           <div className="mx-auto max-w-3xl px-4 py-10">
             <Card className="p-8 text-center">
               <Badge tone="accent" className="mb-3">Pending review</Badge>
-              <h1 className="text-xl font-extrabold text-navy-900">{full.name}</h1>
+              <h1 className="text-xl font-extrabold text-navy-900">{full?.name ?? "Your business"}</h1>
               <p className="mt-2 text-sm text-navy-600">
                 Your business is waiting for admin approval. You'll be notified once it's published.
               </p>
@@ -137,7 +137,7 @@ export default async function BusinessProfilePage({
 
   const galleryImages = (media ?? []).map((m: any) => ({ src: m.public_url, alt: m.title ?? b.name, caption: m.caption }));
 
-  const reviewRows = (reviews ?? []) as { id: string; rating: number; title: string | null; body: string; created_at: string; author: { full_name: string | null } | null }[];
+  const reviewRows = (reviews ?? []) as { id: string; rating: number; title: string | null; body: string; created_at: string; author: { full_name: string | null }[] | null }[];
   const avgRating = reviewRows.length ? Math.round((reviewRows.reduce((a, r) => a + r.rating, 0) / reviewRows.length) * 10) / 10 : 0;
 
   return (
@@ -165,7 +165,7 @@ export default async function BusinessProfilePage({
 
       {pendingMode && (
         <div className="border-b border-accent-400/40 bg-accent-400/15 px-4 py-2 text-center text-sm text-navy-700">
-          Preview mode â€” this business is pending admin review.
+          Preview mode Ã¢â‚¬â€ this business is pending admin review.
         </div>
       )}
 
@@ -263,7 +263,7 @@ export default async function BusinessProfilePage({
                       {p.description && <p className="mt-1 line-clamp-2 text-xs text-navy-600">{p.description}</p>}
                       {p.external_link && (
                         <a href={p.external_link} target="_blank" rel="noopener" className="mt-2 inline-block text-xs font-semibold text-primary-700">
-                          Inquire â†’
+                          Inquire Ã¢â€ â€™
                         </a>
                       )}
                     </div>
@@ -285,7 +285,7 @@ export default async function BusinessProfilePage({
                     <div key={i} className="flex items-center justify-between border-b border-line py-1 last:border-0">
                       <span className="w-12 text-xs font-semibold text-navy-700">{d}</span>
                       <span className="text-xs text-navy-600">
-                        {h?.is_closed || !h?.opens_at ? "Closed" : `${h.opens_at.slice(0,5)} â€“ ${h.closes_at.slice(0,5)}`}
+                        {h?.is_closed || !h?.opens_at ? "Closed" : `${h.opens_at.slice(0,5)} Ã¢â‚¬â€œ ${h.closes_at.slice(0,5)}`}
                       </span>
                     </div>
                   );
@@ -310,7 +310,7 @@ export default async function BusinessProfilePage({
                 {reviewRows.map((r) => (
                   <Card key={r.id} className="p-4">
                     <div className="flex items-center justify-between">
-                      <p className="text-sm font-bold text-navy-900">{r.author?.full_name ?? "Reviewer"}</p>
+                      <p className="text-sm font-bold text-navy-900">{r.author?.[0]?.full_name ?? "Reviewer"}</p>
                       <Stars rating={r.rating} />
                     </div>
                     {r.title && <p className="mt-1 text-sm font-semibold text-navy-900">{r.title}</p>}
