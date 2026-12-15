@@ -1,4 +1,4 @@
-﻿import { createAdminClient } from '@/lib/supabase/admin';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { decrypt } from '@/lib/encryption';
 
 export interface FlutterwaveConfig {
@@ -63,19 +63,19 @@ export async function initializeFlutterwavePayment(
   const response = await fetch('https://api.flutterwave.com/v3/payments', {
     method: 'POST',
     headers: {
-      'Authorization': \`Bearer \${config.secretKey}\`,
+      'Authorization': `Bearer ${config.secretKey}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
       tx_ref: txRef,
       amount,
       currency,
-      redirect_url: \`\${siteUrl}/payments/callback\`,
+      redirect_url: `${siteUrl}/payments/callback`,
       customer: { email },
     }),
   });
 
-  if (!response.ok) throw new Error(\`Flutterwave initialization failed: \${response.statusText}\`);
+  if (!response.ok) throw new Error(`Flutterwave initialization failed: ${response.statusText}`);
   const data = await response.json();
   return data.data;
 }
@@ -86,8 +86,8 @@ export async function verifyFlutterwavePayment(
   expected?: { txRef: string; amount: number; currency: string }
 ): Promise<boolean> {
   if (!/^\d+$/.test(transactionId)) return false;
-  const response = await fetch(\`https://api.flutterwave.com/v3/transactions/\${transactionId}/verify\`, {
-    headers: { Authorization: \`Bearer \${config.secretKey}\` },
+  const response = await fetch(`https://api.flutterwave.com/v3/transactions/${transactionId}/verify`, {
+    headers: { Authorization: `Bearer ${config.secretKey}` },
     cache: 'no-store',
   });
   if (!response.ok) return false;
