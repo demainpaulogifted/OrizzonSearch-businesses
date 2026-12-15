@@ -318,3 +318,36 @@ export async function ensureDraft(draftId: string | null): Promise<string> {
   await supabase.from("submission_drafts").upsert({ id, owner_id: user.id, payload: {} }, { onConflict: "id", ignoreDuplicates: true });
   return id;
 }
+export async function retryListingPayment(businessId: string): Promise<{ ok: boolean; message: string | null; error: string | null; paymentUrl?: string }> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, message: null, error: "You must be signed in." };
+  if (!user.email) return { ok: false, message: null, error: "Your account needs an email address before payment." };
+  const supabase = await createClient();
+  const { data: biz } = await supabase.from("businesses").select("id, name, owner_id, submission_status").eq("id", businessId).maybeSingle();
+  if (!biz || biz.owner_id !== user.id) return { ok: false, message: null, error: "Business not found." };
+  if (biz.submission_status !== "payment_pending") return { ok: false, message: null, error: "This business does not have a pending listing payment." };
+  const { data: loc } = await supabase.from("business_locations").select("id, country_code").eq("business_id", businessId).eq("is_primary", true).maybeSingle();
+  const countryCode = loc?.country_code;
+  if (!loc || !countryCode) return { ok: false, message: null, error: "Business location is missing a country." };
+  const { data: fee } = await supabase.from("listing_fee_prices").select("id, currency_code, amount").eq("country_code", countryCode).eq("is_active", true).maybeSingle();
+  if (!fee || Number(fee.amount) <= 0) return { ok: false, message: null, error: "A listing fee has not been configured for this country yet. Please contact support." };
+  const { data: gateway } = await supabase.from("payment_gateways").select("id").eq("provider", "flutterwave").eq("country_code", countryCode).eq("is_enabled", true).maybeSingle();
+  if (!gateway) return { ok: false, message: null, error: "Flutterwave is not enabled for this country yet." };
+  const config = await getFlutterwaveConfig(countryCode);
+  if (!config) return { ok: false, message: null, error: "Flutterwave credentials are not fully configured. Please contact support." };
+  const txRef = `ORZ-LIST-${randomUUID()}`;
+  let paymentUrl: string;
+  try {
+    const checkout = await initializeFlutterwavePayment(config, Number(fee.amount), fee.currency_code, user.email, txRef);
+    paymentUrl = checkout.link;
+    if (!paymentUrl) throw new Error("Invalid checkout link");
+  } catch (e) { return { ok: false, message: null, error: `Could not start Flutterwave checkout: ${(e as Error).message}` }; }
+  const { error: transactionError } = await supabase.from("transactions").insert({
+    user_id: user.id, business_id: biz.id, business_location_id: loc.id, transaction_type: "listing_fee",
+    gateway_id: gateway.id, gateway_transaction_id: txRef, amount: Number(fee.amount), currency: fee.currency_code,
+    payment_status: "pending",
+    metadata: { country_code: countryCode, listing_fee_price_id: fee.id, price_snapshot_amount: Number(fee.amount), currency_snapshot: fee.currency_code, retry: true },
+  });
+  if (transactionError) return { ok: false, message: null, error: `Could not create the payment record: ${transactionError.message}` };
+  return { ok: true, message: "Redirecting to Flutterwave checkout.", error: null, paymentUrl };
+}
