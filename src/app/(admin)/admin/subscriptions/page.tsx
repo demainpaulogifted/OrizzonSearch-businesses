@@ -1,5 +1,6 @@
-import { createClient } from "@/lib/supabase/server";
+﻿import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/admin/actions";
+import { suspendSubscription, reactivateSubscription, cancelSubscription } from "@/lib/subscriptions/admin-actions";
 
 export const metadata = { title: "Subscription Operations" };
 
@@ -73,7 +74,7 @@ export default async function AdminSubscriptionsPage() {
         <table className="w-full min-w-[1000px]">
           <thead className="bg-navy-50">
             <tr>
-              {["Owner", "Plan", "Snapshot amount", "Paid", "Payment", "Subscription", "Created", "Expires"].map((heading) => (
+              {["Owner", "Plan", "Snapshot amount", "Paid", "Payment", "Subscription", "Created", "Expires", "Actions"].map((heading) => (
                 <th key={heading} className="p-4 text-left text-xs font-bold text-navy-700">{heading}</th>
               ))}
             </tr>
@@ -90,8 +91,27 @@ export default async function AdminSubscriptionsPage() {
                 <td className="p-4 text-sm tabular-nums">{sub.currency_code} {Number(sub.amount_paid || 0).toLocaleString()}</td>
                 <td className="p-4 text-xs">{sub.payment_status}</td>
                 <td className="p-4 text-xs font-semibold">{sub.status}</td>
-                <td className="p-4 text-xs">{sub.created_at ? new Date(sub.created_at).toLocaleDateString() : "—"}</td>
+                <td className="p-4 text-xs">{sub.created_at ? new Date(sub.created_at).toLocaleDateString() : "â€”"}</td>
                 <td className="p-4 text-xs">{sub.expires_at ? new Date(sub.expires_at).toLocaleDateString() : "No fixed expiry"}</td>
+                <td className="p-3">
+                  <div className="flex min-w-[230px] flex-col gap-2">
+                    <form action={suspendSubscription} className="flex gap-1">
+                      <input type="hidden" name="subscription_id" value={sub.id} />
+                      <input name="reason" required minLength={5} placeholder="Reason for suspension" className="min-w-0 flex-1 rounded border px-2 py-1 text-xs" />
+                      <button className="rounded bg-amber-600 px-2 py-1 text-xs font-semibold text-white">Suspend</button>
+                    </form>
+                    <form action={reactivateSubscription} className="flex gap-1">
+                      <input type="hidden" name="subscription_id" value={sub.id} />
+                      <input name="reason" required minLength={5} placeholder="Reason for reactivation" className="min-w-0 flex-1 rounded border px-2 py-1 text-xs" />
+                      <button className="rounded bg-green-700 px-2 py-1 text-xs font-semibold text-white">Reactivate</button>
+                    </form>
+                    <form action={cancelSubscription} className="flex gap-1">
+                      <input type="hidden" name="subscription_id" value={sub.id} />
+                      <input name="reason" required minLength={5} placeholder="Reason for cancellation" className="min-w-0 flex-1 rounded border px-2 py-1 text-xs" />
+                      <button className="rounded bg-red-700 px-2 py-1 text-xs font-semibold text-white">Cancel</button>
+                    </form>
+                  </div>
+                </td>
               </tr>
             ))}
             {rows.length === 0 && (
