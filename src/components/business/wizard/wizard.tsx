@@ -1,8 +1,7 @@
 ﻿"use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { useFormStatus } from "react-dom";
-import { CheckCircle2, CreditCard, MapPin, Search, Sparkles } from "lucide-react";
+import { CheckCircle2, CreditCard, MapPin, Search, Sparkles, X } from "lucide-react";
 import { Button, Card, Field, Input, Select, Spinner, Textarea } from "@/components/ui";
 import { useToast } from "@/components/toast";
 import { checkSlugAvailability, submitBusiness, saveDraft, getListingFee } from "@/lib/business/actions";
@@ -30,6 +29,10 @@ function defaultHours(): HoursRow[] {
 }
 
 type Category = { id: string; name: string };
+type MediaItem = { file: File; dataUrl: string; kind: "image" | "video" };
+
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 25 * 1024 * 1024;
 
 function formatMoney(amount: number, currency: string) {
   try {
@@ -41,6 +44,15 @@ function formatMoney(amount: number, currency: string) {
   } catch {
     return `${currency} ${amount.toLocaleString()}`;
   }
+}
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result as string);
+    r.onerror = () => reject(new Error("Could not read file"));
+    r.readAsDataURL(file);
+  });
 }
 
 export function SubmissionWizard({
@@ -57,7 +69,9 @@ export function SubmissionWizard({
   const [saving, startSaving] = useTransition();
   const [paying, startPaying] = useTransition();
   const [slugState, setSlugState] = useState<{ available: boolean | null; suggested?: string }>({ available: null });
-  const [logo, setLogo] = useState<{ file: File; dataUrl: string } | null>(null);
+  const [profilePicture, setProfilePicture] = useState<MediaItem | null>(null);
+  const [banner, setBanner] = useState<MediaItem | null>(null);
+  const [storefront, setStorefront] = useState<MediaItem[]>([]);
   const [fee, setFee] = useState<{ amount: number; currency: string } | null>(null);
   const [feeError, setFeeError] = useState<string | null>(null);
   const [feeLoading, setFeeLoading] = useState(false);
@@ -95,14 +109,12 @@ export function SubmissionWizard({
     hours: (initialPayload?.hours as HoursRow[] | undefined) ?? defaultHours(),
   }));
 
-  // Auto-slug from name
   useEffect(() => {
     if (form.step1.name && !form.step1.slug) {
       setForm((f) => ({ ...f, step1: { ...f.step1, slug: slugify(f.step1.name) } }));
     }
   }, [form.step1.name, form.step1.slug]);
 
-  // Debounced slug availability
   useEffect(() => {
     const s = form.step1.slug;
     if (!isValidSlug(s)) {
@@ -117,7 +129,6 @@ export function SubmissionWizard({
     return () => clearTimeout(t);
   }, [form.step1.slug]);
 
-  // Auto-save draft
   useEffect(() => {
     const t = setTimeout(() => {
       startSaving(async () => {
@@ -127,9 +138,7 @@ export function SubmissionWizard({
           "payload",
           JSON.stringify({
             ...form,
-            logoFile: logo
-              ? { dataUrl: logo.dataUrl, name: logo.file.name, type: logo.file.type }
-              : undefined,
+            // media is large; auto-save form fields only
           })
         );
         const r = await saveDraft({ ok: false, message: null, error: null }, fd);
@@ -137,9 +146,8 @@ export function SubmissionWizard({
       });
     }, 1500);
     return () => clearTimeout(t);
-  }, [form, logo, draftId, push]);
+  }, [form, draftId, push]);
 
-  // Load listing fee when entering step 4 (or when country changes)
   useEffect(() => {
     if (step !== 4) return;
     let cancelled = false;
@@ -167,6 +175,15 @@ export function SubmissionWizard({
 
   async function onPay() {
     setState({ ok: false, message: null, error: null });
+    if (!profilePicture || !banner || storefront.length < 3 || storefront.length > 5) {
+      setState({
+        ok: false,
+        message: null,
+        error: "Add a profile picture, banner, and 3–5 storefront photos/videos before paying.",
+      });
+      setStep(1);
+      return;
+    }
     startPaying(async () => {
       const fd = new FormData();
       fd.set("draftId", draftId);
@@ -174,9 +191,21 @@ export function SubmissionWizard({
         "payload",
         JSON.stringify({
           ...form,
-          logoFile: logo
-            ? { dataUrl: logo.dataUrl, name: logo.file.name, type: logo.file.type }
-            : undefined,
+          logoFile: {
+            dataUrl: profilePicture.dataUrl,
+            name: profilePicture.file.name,
+            type: profilePicture.file.type,
+          },
+          bannerFile: {
+            dataUrl: banner.dataUrl,
+            name: banner.file.name,
+            type: banner.file.type,
+          },
+          storefrontFiles: storefront.map((m) => ({
+            dataUrl: m.dataUrl,
+            name: m.file.name,
+            type: m.file.type,
+          })),
         })
       );
       const r = await submitBusiness({ ok: false, message: null, error: null }, fd);
@@ -191,9 +220,12 @@ export function SubmissionWizard({
     });
   }
 
+  const mediaReady =
+    !!profilePicture && !!banner && storefront.length >= 3 && storefront.length <= 5;
+
   const nextDisabled =
     step === 1
-      ? !form.step1.name || !form.step1.slug || slugState.available === false
+      ? !form.step1.name || !form.step1.slug || slugState.available === false || !mediaReady
       : step === 2
         ? !form.step2.locationName || !form.step2.city
         : false;
@@ -244,9 +276,14 @@ export function SubmissionWizard({
             form={form.step1}
             set={(v) => set("step1", v)}
             categories={categories}
-            logo={logo}
-            onLogoChange={setLogo}
+            profilePicture={profilePicture}
+            onProfilePicture={setProfilePicture}
+            banner={banner}
+            onBanner={setBanner}
+            storefront={storefront}
+            onStorefront={setStorefront}
             slugState={slugState}
+            push={push}
           />
         )}
         {step === 2 && (
@@ -337,7 +374,7 @@ function Step4({
 }) {
   return (
     <div className="space-y-4">
-      <h2 className="text-lg font-extrabold text-navy-900">Confirm & pay listing fee</h2>
+      <h2 className="text-lg font-extrabold text-navy-900">Confirm &amp; pay listing fee</h2>
       <p className="text-sm text-navy-700">
         You are about to list <strong>{businessName || "your business"}</strong>
         {city ? (
@@ -346,8 +383,8 @@ function Step4({
             in <strong>{city}</strong>
           </>
         ) : null}
-        . This is a <strong>one-time listing fee</strong> set by the administrator for your location
-        ({countryCode}). Paying this fee submits your business for review. It is not a subscription.
+        . This is a <strong>one-time listing fee</strong> for your location ({countryCode}). After
+        payment you will return to <strong>My Businesses</strong> to track review status.
       </p>
 
       <div className="rounded-xl border border-line bg-soft p-4">
@@ -363,15 +400,9 @@ function Step4({
         )}
         {!feeLoading && fee && (
           <div className="space-y-1">
-            <p className="text-xs font-semibold uppercase tracking-wide text-navy-600">
-              Amount to pay
-            </p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-navy-600">Amount to pay</p>
             <p className="text-3xl font-extrabold text-navy-900">
               {formatMoney(fee.amount, fee.currency)}
-            </p>
-            <p className="text-xs text-navy-600">
-              You will be redirected to Flutterwave to complete payment securely. After a successful
-              payment you will be brought back and your business will be marked as submitted for review.
             </p>
           </div>
         )}
@@ -403,17 +434,73 @@ function Step1({
   form,
   set,
   categories,
-  logo,
-  onLogoChange,
+  profilePicture,
+  onProfilePicture,
+  banner,
+  onBanner,
+  storefront,
+  onStorefront,
   slugState,
+  push,
 }: {
   form: any;
   set: (v: any) => void;
   categories: Category[];
-  logo: { file: File; dataUrl: string } | null;
-  onLogoChange: (v: { file: File; dataUrl: string } | null) => void;
+  profilePicture: MediaItem | null;
+  onProfilePicture: (v: MediaItem | null) => void;
+  banner: MediaItem | null;
+  onBanner: (v: MediaItem | null) => void;
+  storefront: MediaItem[];
+  onStorefront: (v: MediaItem[]) => void;
   slugState: { available: boolean | null; suggested?: string };
+  push: (msg: string, tone?: "success" | "error" | "info") => void;
 }) {
+  async function pickImage(
+    file: File | undefined,
+    setter: (v: MediaItem | null) => void,
+    label: string
+  ) {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      push(`${label} must be an image`, "error");
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      push(`${label} must be under 5MB`, "error");
+      return;
+    }
+    const dataUrl = await readFileAsDataUrl(file);
+    setter({ file, dataUrl, kind: "image" });
+  }
+
+  async function addStorefront(files: FileList | null) {
+    if (!files?.length) return;
+    const next = [...storefront];
+    for (const file of Array.from(files)) {
+      if (next.length >= 5) {
+        push("Maximum 5 storefront media items", "error");
+        break;
+      }
+      const isImage = file.type.startsWith("image/");
+      const isVideo = file.type.startsWith("video/");
+      if (!isImage && !isVideo) {
+        push(`${file.name}: only images or videos`, "error");
+        continue;
+      }
+      if (isImage && file.size > MAX_IMAGE_BYTES) {
+        push(`${file.name}: images max 5MB`, "error");
+        continue;
+      }
+      if (isVideo && file.size > MAX_VIDEO_BYTES) {
+        push(`${file.name}: videos max 25MB`, "error");
+        continue;
+      }
+      const dataUrl = await readFileAsDataUrl(file);
+      next.push({ file, dataUrl, kind: isVideo ? "video" : "image" });
+    }
+    onStorefront(next);
+  }
+
   return (
     <div className="space-y-4">
       <h2 className="text-lg font-extrabold text-navy-900">Basic information</h2>
@@ -481,64 +568,138 @@ function Step1({
         />
       </Field>
 
-      <div className="grid gap-4 md:grid-cols-[160px_1fr]">
+      <Field label="Public URL preview" htmlFor="slug">
+        <div className="flex items-center rounded-lg border border-line bg-white px-3 text-sm">
+          <span className="shrink-0 text-navy-600">orizzonsearch.com/biz/</span>
+          <Input
+            id="slug"
+            required
+            value={form.slug}
+            onChange={(e) => set({ ...form, slug: slugify(e.target.value) })}
+            className="h-11 border-0 px-0 focus:ring-0"
+          />
+        </div>
+        {form.slug && slugState.available === true && (
+          <p className="mt-1 text-xs text-green-700">Available</p>
+        )}
+        {form.slug && slugState.available === false && (
+          <p className="mt-1 text-xs text-red-600">
+            Taken{slugState.suggested ? ". Suggested: " : ""}
+            {slugState.suggested && (
+              <button
+                type="button"
+                onClick={() => set({ ...form, slug: slugState.suggested })}
+                className="font-semibold text-primary-700"
+              >
+                {slugState.suggested}
+              </button>
+            )}
+          </p>
+        )}
+      </Field>
+
+      <div className="grid gap-4 md:grid-cols-2">
         <div>
-          <p className="mb-1.5 text-sm font-medium text-navy-900">Logo</p>
+          <p className="mb-1.5 text-sm font-medium text-navy-900">
+            Profile picture <span className="text-red-600">*</span>
+          </p>
+          <p className="mb-2 text-xs text-navy-600">Square photo used as the business avatar.</p>
           <label
             className={cn(
-              "grid aspect-square cursor-pointer place-items-center overflow-hidden rounded-lg border-2 border-dashed border-line bg-soft text-xs text-navy-600 hover:border-primary-600"
+              "grid aspect-square max-w-[180px] cursor-pointer place-items-center overflow-hidden rounded-lg border-2 border-dashed border-line bg-soft text-xs text-navy-600 hover:border-primary-600"
             )}
           >
-            {logo ? (
-              <img src={logo.dataUrl} alt="logo preview" className="h-full w-full object-cover" />
+            {profilePicture ? (
+              <img src={profilePicture.dataUrl} alt="Profile" className="h-full w-full object-cover" />
             ) : (
-              <span className="px-2 text-center">Click to upload (PNG/JPG)</span>
+              <span className="px-2 text-center">Upload profile picture (PNG/JPG, max 5MB)</span>
             )}
             <input
               type="file"
               accept="image/*"
               hidden
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (!f) return;
-                const r = new FileReader();
-                r.onload = () => onLogoChange({ file: f, dataUrl: r.result as string });
-                r.readAsDataURL(f);
-              }}
+              onChange={(e) => pickImage(e.target.files?.[0], onProfilePicture, "Profile picture")}
             />
           </label>
         </div>
         <div>
-          <Field label="Public URL preview" htmlFor="slug">
-            <div className="flex items-center rounded-lg border border-line bg-white px-3 text-sm">
-              <span className="shrink-0 text-navy-600">orizzonsearch.com/biz/</span>
-              <Input
-                id="slug"
-                required
-                value={form.slug}
-                onChange={(e) => set({ ...form, slug: slugify(e.target.value) })}
-                className="h-11 border-0 px-0 focus:ring-0"
-              />
-            </div>
-            {form.slug && slugState.available === true && (
-              <p className="mt-1 text-xs text-green-700">Available</p>
+          <p className="mb-1.5 text-sm font-medium text-navy-900">
+            Profile banner <span className="text-red-600">*</span>
+          </p>
+          <p className="mb-2 text-xs text-navy-600">Wide cover image at the top of the business page.</p>
+          <label
+            className={cn(
+              "grid h-36 w-full cursor-pointer place-items-center overflow-hidden rounded-lg border-2 border-dashed border-line bg-soft text-xs text-navy-600 hover:border-primary-600"
             )}
-            {form.slug && slugState.available === false && (
-              <p className="mt-1 text-xs text-red-600">
-                Taken{slugState.suggested ? ". Suggested: " : ""}
-                {slugState.suggested && (
-                  <button
-                    type="button"
-                    onClick={() => set({ ...form, slug: slugState.suggested })}
-                    className="font-semibold text-primary-700"
-                  >
-                    {slugState.suggested}
-                  </button>
-                )}
-              </p>
+          >
+            {banner ? (
+              <img src={banner.dataUrl} alt="Banner" className="h-full w-full object-cover" />
+            ) : (
+              <span className="px-2 text-center">Upload banner (PNG/JPG, max 5MB)</span>
             )}
-          </Field>
+            <input
+              type="file"
+              accept="image/*"
+              hidden
+              onChange={(e) => pickImage(e.target.files?.[0], onBanner, "Banner")}
+            />
+          </label>
         </div>
+      </div>
+
+      <div>
+        <p className="mb-1.5 text-sm font-medium text-navy-900">
+          Storefront gallery <span className="text-red-600">*</span>
+        </p>
+        <p className="mb-2 text-xs text-navy-600">
+          Add <strong>3 to 5</strong> photos or short videos of your storefront, products, or services.
+          These appear on your public business page. Images max 5MB · videos max 25MB.
+        </p>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5">
+          {storefront.map((m, i) => (
+            <div key={i} className="relative aspect-square overflow-hidden rounded-lg border border-line bg-soft">
+              {m.kind === "video" ? (
+                <video src={m.dataUrl} className="h-full w-full object-cover" muted />
+              ) : (
+                <img src={m.dataUrl} alt="" className="h-full w-full object-cover" />
+              )}
+              <button
+                type="button"
+                className="absolute right-1 top-1 rounded-full bg-black/60 p-1 text-white"
+                onClick={() => onStorefront(storefront.filter((_, j) => j !== i))}
+                aria-label="Remove"
+              >
+                <X className="size-3.5" />
+              </button>
+              <span className="absolute bottom-1 left-1 rounded bg-black/50 px-1 text-[10px] text-white">
+                {m.kind}
+              </span>
+            </div>
+          ))}
+          {storefront.length < 5 && (
+            <label className="grid aspect-square cursor-pointer place-items-center rounded-lg border-2 border-dashed border-line bg-soft text-xs text-navy-600 hover:border-primary-600">
+              <span className="px-2 text-center">+ Add media</span>
+              <input
+                type="file"
+                accept="image/*,video/*"
+                multiple
+                hidden
+                onChange={(e) => {
+                  void addStorefront(e.target.files);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+          )}
+        </div>
+        <p
+          className={cn(
+            "mt-2 text-xs font-semibold",
+            storefront.length >= 3 && storefront.length <= 5 ? "text-green-700" : "text-amber-700"
+          )}
+        >
+          {storefront.length}/5 selected (need 3–5 to continue)
+        </p>
       </div>
     </div>
   );
@@ -563,9 +724,7 @@ function Step2({
           longitude: String(pos.coords.longitude.toFixed(6)),
         }),
       () =>
-        alert(
-          "Could not access location. Please enter coordinates or choose a city manually."
-        ),
+        alert("Could not access location. Please enter coordinates or choose a city manually."),
       { enableHighAccuracy: true, timeout: 10000 }
     );
   }
@@ -667,10 +826,6 @@ function Step2({
       <Button type="button" variant="outline" onClick={pickFromMap}>
         <MapPin className="size-4" /> Use my current location
       </Button>
-      <p className="rounded-lg bg-soft p-3 text-xs text-navy-600">
-        Coordinates are used for the map pin, directions and nearby-search features. Physical
-        location verification happens as part of the Verified subscription in Phase 3.
-      </p>
     </div>
   );
 }

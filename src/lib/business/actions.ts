@@ -259,7 +259,43 @@ export async function submitBusiness(_prev: ActionState, formData: FormData): Pr
     .single();
   if (locErr || !loc) return { ok: false, message: null, error: locErr?.message || "Failed to create location." };
 
-  // Keywords
+  
+  // Storefront gallery (3-5 images/videos)
+  if (uploadedStorefront.length) {
+    await supabase.from("business_media").insert(
+      uploadedStorefront.map((m, i) => ({
+        business_id: biz.id,
+        kind: m.type.startsWith("video/") ? "video" : "image",
+        category: "storefront",
+        storage_path: m.path,
+        public_url: m.url,
+        title: m.name,
+        sort_order: i,
+      }))
+    );
+    // Also store logo + banner in media table for gallery UIs
+    await supabase.from("business_media").insert([
+      {
+        business_id: biz.id,
+        kind: "image",
+        category: "logo",
+        storage_path: "logo",
+        public_url: logoUrl,
+        title: "Profile picture",
+        sort_order: -2,
+      },
+      {
+        business_id: biz.id,
+        kind: "image",
+        category: "cover",
+        storage_path: "cover",
+        public_url: coverUrl,
+        title: "Profile banner",
+        sort_order: -1,
+      },
+    ]);
+  }
+// Keywords
   const kw = (step3.data.keywords || "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 50);
   if (kw.length) {
     await supabase.from("business_keywords").insert(kw.map((k) => ({ business_id: biz.id, keyword: k })));
@@ -385,5 +421,6 @@ export async function retryListingPayment(businessId: string): Promise<{ ok: boo
   if (transactionError) return { ok: false, message: null, error: `Could not create the payment record: ${transactionError.message}` };
   return { ok: true, message: "Redirecting to Flutterwave checkout.", error: null, paymentUrl };
 }
+
 
 
