@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server';
+﻿import { createClient } from '@/lib/supabase/server';
 import Link from 'next/link';
 import { Building2 } from 'lucide-react';
 import { ApproveButton, RejectButton, SuspendButton } from './actions-client';
@@ -7,13 +7,17 @@ export default async function AdminBusinessesPage() {
   const supabase = await createClient();
   const { data: businesses, error } = await supabase
     .from('businesses')
-    .select('*, profiles(full_name, email)')
+    .select('id,name,slug,logo_url,owner_id,submission_status,moderation_status,publication_status,rejection_reason,created_at,submitted_at')
     .order('created_at', { ascending: false })
     .limit(100);
 
-  const awaitingReview = businesses?.filter(
-    business => business.submission_status === 'submitted'
-  ).length ?? 0;
+  const ownerIds = Array.from(new Set((businesses ?? []).map(b => b.owner_id).filter(Boolean)));
+  const { data: profiles } = ownerIds.length
+    ? await supabase.from('profiles').select('id,full_name,email').in('id', ownerIds)
+    : { data: [] as any[] };
+  const profileMap = new Map((profiles ?? []).map(p => [p.id, p]));
+
+  const awaitingReview = businesses?.filter(b => b.submission_status === 'submitted').length ?? 0;
 
   return (
     <div>
@@ -49,15 +53,17 @@ export default async function AdminBusinessesPage() {
           </thead>
           <tbody>
             {businesses?.map(business => {
-              const owner = business.profiles as { full_name?: string; email?: string } | null;
+              const owner = profileMap.get(business.owner_id) as { full_name?: string; email?: string } | undefined;
               const paidSubmission = business.submission_status === 'submitted';
 
               return (
                 <tr key={business.id} className="border-b border-line last:border-0 hover:bg-navy-50">
                   <td className="p-4">
                     <div className="flex items-center gap-3">
-                      <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary-100">
-                        <Building2 className="size-5 text-primary-600" />
+                      <div className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-primary-100">
+                        {business.logo_url
+                          ? <img src={business.logo_url} alt="" className="size-10 object-cover" />
+                          : <Building2 className="size-5 text-primary-600" />}
                       </div>
                       <div>
                         <p className="font-semibold text-navy-900">{business.name}</p>
@@ -81,9 +87,7 @@ export default async function AdminBusinessesPage() {
                       {business.submission_status}
                     </span>
                     {business.rejection_reason && (
-                      <p className="mt-2 max-w-xs text-xs text-red-600">
-                        Rejection: {business.rejection_reason}
-                      </p>
+                      <p className="mt-2 max-w-xs text-xs text-red-600">Rejection: {business.rejection_reason}</p>
                     )}
                   </td>
                   <td className="p-4">
