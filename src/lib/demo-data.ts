@@ -34,8 +34,12 @@ export const POPULAR_CATEGORY_CARDS = [
   { slug: "shopping-retail", name: "Shopping", photo: U("photo-1483985988355-763728e1935b") },
   { slug: "health-wellness", name: "Healthcare", photo: U("photo-1505751172876-fa1923c5c528") },
   { slug: "real-estate", name: "Real Estate", photo: U("photo-1564013799919-ab600027ffc6") },
+  { slug: "technology-it", name: "Technology", photo: U("photo-1518770660439-4636190af475") },
+  { slug: "education-training", name: "Education", photo: U("photo-1523050854058-8df90110c9f1") },
+  { slug: "automotive", name: "Automotive", photo: U("photo-1492144534655-ae79c964c9d7") },
+  { slug: "business-services", name: "Business Services", photo: U("photo-1497366216548-37526070297c") },
+  { slug: "travel-tourism", name: "Travel", photo: U("photo-1488646953429-75decc2257e7") },
 ];
-
 export const FEATURED_BUSINESSES: HomeBusiness[] = [
   { slug: "bella-foods-restaurant", name: "Bella Foods Restaurant", category: "Restaurant", location: "Lagos, Nigeria", rating: 4.8, reviewsLabel: "1.2k", photo: U("photo-1517248135467-4c7edcad34c4"), topRated: true, verified: true, featured: true, sample: true },
   { slug: "medicare-health-clinic", name: "Medicare Health Clinic", category: "Health Clinic", location: "Abuja, Nigeria", rating: 4.7, reviewsLabel: "850", photo: U("photo-1586773860418-d37222d8fce3"), verified: true, featured: true, sample: true },
