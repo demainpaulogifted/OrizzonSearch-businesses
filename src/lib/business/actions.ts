@@ -196,7 +196,6 @@ export async function submitBusiness(_prev: ActionState, formData: FormData): Pr
     console.error("[Flutterwave init error]", detail);
     return { ok: false, message: null, error: `Could not initialize Flutterwave checkout: ${detail}` };
   }
-  }
 
   const slugCheck = await checkSlugAvailability(step1.data.slug);
   if (!slugCheck.available) {
