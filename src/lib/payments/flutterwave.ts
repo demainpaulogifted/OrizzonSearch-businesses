@@ -1,4 +1,4 @@
-import { createAdminClient } from '@/lib/supabase/admin';
+﻿import { createAdminClient } from '@/lib/supabase/admin';
 import { decrypt } from '@/lib/encryption';
 
 export interface FlutterwaveConfig {
@@ -57,8 +57,10 @@ export async function initializeFlutterwavePayment(
   email: string,
   txRef: string
 ): Promise<{ link: string }> {
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_APP_URL || '').replace(/\/$/, '');
-  if (!siteUrl) throw new Error('NEXT_PUBLIC_SITE_URL is not configured');
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_APP_URL || process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '').replace(/\/$/, '');
+  if (!siteUrl) {
+    throw new Error('NEXT_PUBLIC_SITE_URL is not configured. Set it to your live Vercel URL (e.g. https://orizzon-search-business-psi.vercel.app)');
+  }
 
   const response = await fetch('https://api.flutterwave.com/v3/payments', {
     method: 'POST',
@@ -72,11 +74,24 @@ export async function initializeFlutterwavePayment(
       currency,
       redirect_url: `${siteUrl}/payments/callback`,
       customer: { email },
+      customizations: {
+        title: 'OrizzonSearch Listing Fee',
+        description: 'One-time fee to list your business on OrizzonSearch',
+      },
+      meta: {
+        purpose: 'listing_fee',
+      },
     }),
   });
 
-  if (!response.ok) throw new Error(`Flutterwave initialization failed: ${response.statusText}`);
-  const data = await response.json();
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const msg = data?.message || data?.data?.message || response.statusText || 'Unknown error';
+    throw new Error(`Flutterwave initialization failed (${response.status}): ${msg}`);
+  }
+  if (!data?.data?.link) {
+    throw new Error(`Flutterwave did not return a checkout link. Response: ${JSON.stringify(data)}`);
+  }
   return data.data;
 }
 
@@ -110,3 +125,4 @@ export function verifyFlutterwaveWebhook(config: FlutterwaveConfig, payload: str
   const received = Buffer.from(signature, 'utf8');
   return expected.length === received.length && crypto.timingSafeEqual(expected, received);
 }
+

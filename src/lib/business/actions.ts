@@ -1,4 +1,4 @@
-"use server";
+﻿"use server";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -52,6 +52,38 @@ type DraftPayload = {
 };
 
 // Real-time slug availability (used by wizard UI).
+
+/** Public-facing: returns the active listing fee for a country so the wizard can show it before checkout. */
+export async function getListingFee(countryCode: string): Promise<{
+  ok: boolean;
+  amount?: number;
+  currency?: string;
+  error?: string;
+}> {
+  if (!countryCode || countryCode.length !== 2) {
+    return { ok: false, error: "Invalid country." };
+  }
+  const supabase = await createClient();
+  const { data: fee, error } = await supabase
+    .from("listing_fee_prices")
+    .select("amount, currency_code")
+    .eq("country_code", countryCode.toUpperCase())
+    .eq("is_active", true)
+    .maybeSingle();
+
+  if (error) {
+    console.error("[getListingFee]", error);
+    return { ok: false, error: "Could not load listing fee." };
+  }
+  if (!fee || Number(fee.amount) <= 0) {
+    return { ok: false, error: "A listing fee has not been configured for this country yet. Please contact support." };
+  }
+  return {
+    ok: true,
+    amount: Number(fee.amount),
+    currency: fee.currency_code,
+  };
+}
 export async function checkSlugAvailability(slug: string): Promise<{ available: boolean; suggested?: string }> {
   if (!isValidSlug(slug)) return { available: false };
   const supabase = createAdminClient();
@@ -159,8 +191,11 @@ export async function submitBusiness(_prev: ActionState, formData: FormData): Pr
     );
     paymentUrl = checkout.link;
     if (!paymentUrl || !/^https:\/\//i.test(paymentUrl)) throw new Error("Invalid checkout link");
-  } catch {
-    return { ok: false, message: null, error: "Could not initialize Flutterwave checkout. Please try again." };
+  } catch (err: any) {
+    const detail = err?.message || String(err);
+    console.error("[Flutterwave init error]", detail);
+    return { ok: false, message: null, error: `Could not initialize Flutterwave checkout: ${detail}` };
+  }
   }
 
   const slugCheck = await checkSlugAvailability(step1.data.slug);
@@ -351,3 +386,5 @@ export async function retryListingPayment(businessId: string): Promise<{ ok: boo
   if (transactionError) return { ok: false, message: null, error: `Could not create the payment record: ${transactionError.message}` };
   return { ok: true, message: "Redirecting to Flutterwave checkout.", error: null, paymentUrl };
 }
+
+
