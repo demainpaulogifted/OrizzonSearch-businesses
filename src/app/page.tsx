@@ -1,6 +1,13 @@
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
-import { FEATURED_BUSINESSES, MORE_BUSINESSES, type HomeBusiness } from "@/lib/demo-data";
+import {
+  FEATURED_BUSINESSES,
+  MORE_BUSINESSES,
+  POPULAR_CATEGORY_CARDS,
+  photoForCategory,
+  type HomeBusiness,
+  type PopularCategoryCard,
+} from "@/lib/demo-data";
 import {
   Hero, CategoryShortcutRow, FeaturedBusinesses,
   PopularCategories, MoreBusinesses, RightRail,
@@ -33,8 +40,32 @@ async function getBusinesses(): Promise<{ featured: HomeBusiness[]; more: HomeBu
   }
 }
 
+async function getPopularCategories(): Promise<PopularCategoryCard[]> {
+  if (!isSupabaseConfigured()) return POPULAR_CATEGORY_CARDS;
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase
+      .from("business_categories")
+      .select("id,name,slug,image_url,sort_order")
+      .eq("is_active", true)
+      .order("sort_order");
+    if (!data || data.length === 0) return POPULAR_CATEGORY_CARDS;
+    return data.map((c) => ({
+      id: c.id as string,
+      slug: c.slug as string,
+      name: c.name as string,
+      photo: photoForCategory(c.slug as string, c.image_url as string | null),
+    }));
+  } catch {
+    return POPULAR_CATEGORY_CARDS;
+  }
+}
+
 export default async function HomePage() {
-  const { featured, more, live } = await getBusinesses();
+  const [{ featured, more, live }, categories] = await Promise.all([
+    getBusinesses(),
+    getPopularCategories(),
+  ]);
   return (
     <>
       <Hero />
@@ -47,7 +78,7 @@ export default async function HomePage() {
       <div className="mx-auto grid max-w-7xl gap-8 px-4 lg:grid-cols-[minmax(0,1fr)_300px] lg:px-6">
         <div className="min-w-0">
           <FeaturedBusinesses businesses={featured} />
-<PopularCategories />
+          <PopularCategories categories={categories} />
           <MoreBusinesses businesses={more} />
         </div>
         <aside className="hidden pt-8 lg:block" aria-label="Promotions and quick links">

@@ -9,7 +9,7 @@ import { ButtonLink, Card, SectionHeader, Stars, buttonClasses } from "@/compone
 import { cn } from "@/lib/utils";
 import {
   CATEGORY_TILES, FEATURED_BUSINESSES, HERO_LOCATIONS, MORE_BUSINESSES,
-  POPULAR_CATEGORY_CARDS, POPULAR_SEARCHES, SKYLINE_PHOTO, type HomeBusiness,
+  POPULAR_CATEGORY_CARDS, POPULAR_SEARCHES, SKYLINE_PHOTO, type HomeBusiness, type PopularCategoryCard,
 } from "@/lib/demo-data";
 
 const TILE_ICONS: Record<string, LucideIcon> = {
@@ -194,7 +194,8 @@ export function FeaturedBusinesses({ businesses }: { businesses: HomeBusiness[] 
 export function GrowStrip() {
   return null;
 }
-export function PopularCategories() {
+export function PopularCategories({ categories }: { categories?: PopularCategoryCard[] }) {
+  const cards = categories && categories.length > 0 ? categories : POPULAR_CATEGORY_CARDS;
   return (
     <section className="mt-8">
       <SectionHeader
@@ -202,13 +203,13 @@ export function PopularCategories() {
         icon={<LayoutGrid className="size-5 text-primary-600 md:size-6" aria-hidden />}
       />
       <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:gap-4 md:px-0">
-        {POPULAR_CATEGORY_CARDS.map((c) => (
+        {cards.map((c) => (
           <Link
             key={c.slug}
-            href={`/search?q=${encodeURIComponent(c.name)}`}
+            href={c.id ? `/search?categoryId=${c.id}` : `/search?q=${encodeURIComponent(c.name)}`}
             className="group w-[28%] shrink-0 overflow-hidden rounded-xl border border-line bg-white transition-shadow hover:shadow-md sm:w-[22%] md:w-[18%] lg:w-[14%]"
           >
-            <div className="relative h-20 md:h-28">
+            <div className="relative h-20 md:h-28 bg-soft">
               <Image src={c.photo} alt={c.name} fill sizes="(max-width:768px) 30vw, 15vw" className="object-cover transition-transform group-hover:scale-105" />
             </div>
             <p className="p-2 text-center text-[11px] font-bold leading-tight text-navy-900 group-hover:text-brand-700 md:text-sm">{c.name}</p>
