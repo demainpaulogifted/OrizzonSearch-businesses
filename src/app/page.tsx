@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
 import { FEATURED_BUSINESSES, MORE_BUSINESSES, type HomeBusiness } from "@/lib/demo-data";
 import {
-  Hero, CategoryShortcutRow, FeaturedBusinesses, GrowStrip,
+  Hero, CategoryShortcutRow, FeaturedBusinesses,
   PopularCategories, MoreBusinesses, RightRail,
 } from "@/components/home/sections";
 
@@ -27,7 +27,7 @@ async function getBusinesses(): Promise<{ featured: HomeBusiness[]; more: HomeBu
         verified: b.verification_status === "verified",
       };
     });
-    return { featured: rows.slice(0, 4), more: rows, live: true };
+    return { featured: rows.slice(0, 6), more: rows, live: true };
   } catch {
     return { featured: FEATURED_BUSINESSES, more: MORE_BUSINESSES, live: false };
   }
@@ -47,8 +47,7 @@ export default async function HomePage() {
       <div className="mx-auto grid max-w-7xl gap-8 px-4 lg:grid-cols-[minmax(0,1fr)_300px] lg:px-6">
         <div className="min-w-0">
           <FeaturedBusinesses businesses={featured} />
-          <GrowStrip />
-          <PopularCategories />
+<PopularCategories />
           <MoreBusinesses businesses={more} />
         </div>
         <aside className="hidden pt-8 lg:block" aria-label="Promotions and quick links">
