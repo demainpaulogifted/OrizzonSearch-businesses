@@ -202,14 +202,49 @@ export async function submitBusiness(_prev: ActionState, formData: FormData): Pr
     return { ok: false, message: null, error: `URL "${step1.data.slug}" is taken${slugCheck.suggested ? ` - try ${slugCheck.suggested}` : ""}.` };
   }
 
+  type MediaFile = { dataUrl: string; name: string; type: string };
+  const anyParsed = parsed as any;
+  const profileFile = (anyParsed.logoFile || anyParsed.profilePicture) as MediaFile | undefined;
+  const bannerFile = anyParsed.bannerFile as MediaFile | undefined;
+  const storefrontFiles = (anyParsed.storefrontFiles as MediaFile[] | undefined) || [];
+
+  if (!profileFile) {
+    return { ok: false, message: null, error: "Profile picture is required." };
+  }
+  if (!bannerFile) {
+    return { ok: false, message: null, error: "Profile banner is required." };
+  }
+  if (storefrontFiles.length < 3 || storefrontFiles.length > 5) {
+    return { ok: false, message: null, error: "Add between 3 and 5 storefront photos or videos." };
+  }
+
   let logoUrl: string | null = null;
-  if (parsed.logoFile) {
+  let coverUrl: string | null = null;
+  const uploadedStorefront: { url: string; path: string; type: string; name: string }[] = [];
+
+  try {
+    const blob = await (await fetch(profileFile.dataUrl)).blob();
+    const r = await uploadBusinessMedia(user.id, "pending", blob, profileFile.name, profileFile.type);
+    logoUrl = r.url;
+  } catch (e) {
+    return { ok: false, message: null, error: `Profile picture upload failed: ${(e as Error).message}` };
+  }
+
+  try {
+    const blob = await (await fetch(bannerFile.dataUrl)).blob();
+    const r = await uploadBusinessMedia(user.id, "pending", blob, bannerFile.name, bannerFile.type);
+    coverUrl = r.url;
+  } catch (e) {
+    return { ok: false, message: null, error: `Banner upload failed: ${(e as Error).message}` };
+  }
+
+  for (const f of storefrontFiles) {
     try {
-      const blob = await (await fetch(parsed.logoFile.dataUrl)).blob();
-      const r = await uploadBusinessMedia(user.id, "pending", blob, parsed.logoFile.name, parsed.logoFile.type);
-      logoUrl = r.url;
+      const blob = await (await fetch(f.dataUrl)).blob();
+      const r = await uploadBusinessMedia(user.id, "pending", blob, f.name, f.type);
+      uploadedStorefront.push({ url: r.url, path: r.path, type: f.type, name: f.name });
     } catch (e) {
-      return { ok: false, message: null, error: `Logo upload failed: ${(e as Error).message}` };
+      return { ok: false, message: null, error: `Storefront media upload failed (${f.name}): ${(e as Error).message}` };
     }
   }
 
@@ -226,6 +261,7 @@ export async function submitBusiness(_prev: ActionState, formData: FormData): Pr
       primary_phone: step1.data.phone || null,
       website: step1.data.website || null,
       logo_url: logoUrl,
+      cover_image_url: coverUrl,
       meta_description: step3.data.metaDescription || null,
       submission_status: "payment_pending",
       moderation_status: "pending_review",
@@ -280,7 +316,7 @@ export async function submitBusiness(_prev: ActionState, formData: FormData): Pr
         kind: "image",
         category: "logo",
         storage_path: "logo",
-        public_url: logoUrl,
+        public_url: logoUrl as string,
         title: "Profile picture",
         sort_order: -2,
       },
@@ -289,7 +325,7 @@ export async function submitBusiness(_prev: ActionState, formData: FormData): Pr
         kind: "image",
         category: "cover",
         storage_path: "cover",
-        public_url: coverUrl,
+        public_url: coverUrl as string,
         title: "Profile banner",
         sort_order: -1,
       },
