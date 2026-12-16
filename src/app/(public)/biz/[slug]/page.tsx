@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -91,6 +91,12 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
   if ((b.publication_status !== "published" || b.moderation_status !== "approved") && !previewMode) notFound();
 
   const loc = (b.primary_location as any[])[0];
+  const { data: hasVerifiedBadge } = loc?.id
+    ? await (supabase as any).rpc("location_has_entitlement", {
+        loc_id: loc.id,
+        entitlement_key: "verified_badge",
+      })
+    : { data: false };
   const keywords = (b.keywords as any[]).map((k: any) => k.keyword);
   const hours = b.hours as any[];
   const social = b.social as any[];
@@ -174,7 +180,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
               <div>
                 <div className="flex items-center gap-2">
                   <h1 className="text-2xl font-extrabold text-navy-900 md:text-3xl">{b.name}</h1>
-                  {b.verification_status === "verified" && (<Badge tone="brand"><BadgeCheck className="size-3" /> Verified</Badge>)}
+                  {b.verification_status === "verified" && hasVerifiedBadge === true && (<Badge tone="brand"><BadgeCheck className="size-3" /> Verified</Badge>)}
                 </div>
                 {b.tagline && <p className="mt-1 text-sm text-navy-600 md:text-base">{b.tagline}</p>}
                 <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-navy-600">

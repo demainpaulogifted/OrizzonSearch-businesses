@@ -1,4 +1,4 @@
-"use server";
+﻿"use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -98,17 +98,39 @@ export async function purchasePlan(_prev: ActionState, formData: FormData): Prom
 export async function upgradePlan(_prev: ActionState, formData: FormData): Promise<PlanPurchaseResult> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, message: null, error: "Sign in to upgrade." };
+
   const previousId = String(formData.get("previousSubscriptionId") || "");
   const newPlanId = String(formData.get("newPlanId") || "");
-  if (!z.string().uuid().safeParse(previousId).success || !z.string().uuid().safeParse(newPlanId).success) return { ok: false, message: null, error: "Invalid upgrade request." };
+  const selectedIds = formData.getAll("locationIds").map(String);
+
+  if (!z.string().uuid().safeParse(previousId).success ||
+      !z.string().uuid().safeParse(newPlanId).success ||
+      selectedIds.length === 0 ||
+      selectedIds.some(id => !z.string().uuid().safeParse(id).success)) {
+    return { ok: false, message: null, error: "Invalid upgrade request or location selection." };
+  }
+
   const db = (await createClient()) as any;
-  const { data: previous } = await db.from("subscriptions").select("id,owner_id,plan_snapshot,subscription_locations(business_location_id,business_locations(business_id))")
+  const { data: previous } = await db.from("subscriptions")
+    .select("id,owner_id,status,subscription_locations(business_location_id,business_locations(business_id))")
     .eq("id", previousId).eq("owner_id", user.id).maybeSingle();
-  if (!previous) return { ok: false, message: null, error: "Previous subscription not found." };
-  const locations = previous.subscription_locations ?? [];
-  const businessId = locations[0]?.business_locations?.business_id;
-  if (!businessId || locations.some((x: any) => x.business_locations?.business_id !== businessId)) return { ok: false, message: null, error: "The previous plan does not have one business location group." };
-  return startPlanCheckout(newPlanId, businessId, locations.map((x: any) => x.business_location_id), previousId);
+
+  if (!previous || !["active", "trial", "past_due"].includes(previous.status)) {
+    return { ok: false, message: null, error: "An active subscription to upgrade was not found." };
+  }
+
+  const oldLocations = previous.subscription_locations ?? [];
+  const businessId = oldLocations[0]?.business_locations?.business_id;
+  if (!businessId || oldLocations.some((x: any) => x.business_locations?.business_id !== businessId)) {
+    return { ok: false, message: null, error: "The previous plan does not have one business location group." };
+  }
+
+  const selected = new Set(selectedIds);
+  if (oldLocations.some((x: any) => !selected.has(x.business_location_id))) {
+    return { ok: false, message: null, error: "An upgrade must carry forward every location covered by the existing subscription." };
+  }
+
+  return startPlanCheckout(newPlanId, businessId, selectedIds, previousId);
 }
 
 export async function renewSubscription(subscriptionId: string): Promise<PlanPurchaseResult> {
