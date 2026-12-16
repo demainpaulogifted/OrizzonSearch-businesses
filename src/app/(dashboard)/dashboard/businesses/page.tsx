@@ -84,6 +84,7 @@ export default async function MyBusinessesPage({ searchParams }: { searchParams:
               </div>
               <div className="flex flex-wrap items-center gap-2 border-t border-line p-3">
                 <ButtonLink href={`/dashboard/businesses/${b.id}`} variant="outline" size="sm" className="flex-1">Manage</ButtonLink>
+                <ButtonLink href={`/dashboard/businesses/${b.id}/plans`} size="sm">Plans</ButtonLink>
                 {awaitingPayment && <CompletePaymentButton businessId={b.id} />}
                 {published && (
                   <Link href={`/biz/${b.slug}`} className="inline-flex h-9 items-center justify-center gap-1 rounded-lg border border-line bg-white px-3 text-xs font-semibold text-navy-900 hover:bg-soft"><ExternalLink className="size-4" /> View live</Link>

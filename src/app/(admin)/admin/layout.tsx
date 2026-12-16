@@ -1,4 +1,4 @@
-﻿import { createClient } from '@/lib/supabase/server';
+import { createClient } from '@/lib/supabase/server';
 import { requireAdmin } from '@/lib/auth/guards';
 import Link from 'next/link';
 import { Shield, Building2, Calendar, CreditCard, Users, Settings, Activity, FileText, Tags, Wallet } from 'lucide-react';
@@ -13,7 +13,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const navItems = [
     { href: '/admin', label: 'Overview', icon: Shield },
     { href: '/admin/businesses', label: 'Businesses', icon: Building2 },
-    { href: '/admin/pricing', label: 'Listing Fees', icon: Tags },
+    { href: '/admin/pricing', label: 'Pricing', icon: Tags },
     { href: '/admin/payment-settings', label: 'Payment Settings', icon: Wallet },
     { href: '/admin/events', label: 'Events', icon: Calendar },
     { href: '/admin/subscriptions', label: 'Subscriptions', icon: CreditCard },

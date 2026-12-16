@@ -1,50 +1,15 @@
-﻿import { createClient } from '@/lib/supabase/server';
-
+import { createClient } from "@/lib/supabase/server";
 export default async function AdminSubscriptionsPage() {
-  const supabase = await createClient();
-  const { data: subs } = await supabase
-    .from('subscriptions').select('*, businesses(name), business_plans(name), profiles(full_name, email)')
-    .order('created_at', { ascending: false }).limit(100);
-
-  return (
-    <div>
-      <h1 className="text-3xl font-extrabold text-navy-900 mb-8">Subscription Management</h1>
-      <div className="bg-white rounded-xl shadow-sm border border-line overflow-hidden">
-        <table className="w-full">
-          <thead className="bg-navy-50 border-b border-line">
-            <tr>
-              <th className="text-left p-4 font-semibold text-navy-700">Business</th>
-              <th className="text-left p-4 font-semibold text-navy-700">Owner</th>
-              <th className="text-left p-4 font-semibold text-navy-700">Plan</th>
-              <th className="text-left p-4 font-semibold text-navy-700">Status</th>
-              <th className="text-left p-4 font-semibold text-navy-700">Expires</th>
-            </tr>
-          </thead>
-          <tbody>
-            {subs?.map(sub => {
-              const business = sub.businesses as any;
-              const plan = sub.business_plans as any;
-              const owner = sub.profiles as any;
-              return (
-                <tr key={sub.id} className="border-b border-line hover:bg-navy-50">
-                  <td className="p-4 font-semibold text-navy-900">{business?.name}</td>
-                  <td className="p-4">
-                    <p className="text-sm text-navy-900">{owner?.full_name}</p>
-                    <p className="text-xs text-navy-600">{owner?.email}</p>
-                  </td>
-                  <td className="p-4">
-                    <span className="px-2 py-1 bg-primary-100 text-primary-700 rounded text-xs font-semibold">{plan?.name}</span>
-                  </td>
-                  <td className="p-4">
-                    <span className="px-2 py-1 rounded text-xs font-semibold">{sub.status}</span>
-                  </td>
-                  <td className="p-4 text-sm text-navy-600">{new Date(sub.ends_at).toLocaleDateString()}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
+  const db = (await createClient()) as any;
+  const { data: subscriptions, error } = await db.from("subscriptions")
+    .select("id,owner_id,plan_id,status,payment_status,amount_snapshot,amount_paid,currency_code,starts_at,expires_at,created_at,business_plans(name,tier),profiles(full_name,email)")
+    .order("created_at", { ascending: false }).limit(200);
+  return <div className="space-y-6"><div><h1 className="text-3xl font-extrabold text-navy-900">Subscription management</h1><p className="mt-2 text-sm text-navy-600">Existing subscriptions and payment states. Records are retained for audit history.</p></div>
+    {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error.message}</p>}
+    <div className="overflow-x-auto rounded-xl border border-line bg-white"><table className="w-full min-w-[900px]"><thead className="bg-navy-50"><tr>{["Owner","Plan","Amount","Payment","Subscription","Start","Expires"].map(x => <th key={x} className="p-4 text-left text-sm font-semibold text-navy-700">{x}</th>)}</tr></thead>
+      <tbody>{(subscriptions ?? []).map((sub: any) => <tr key={sub.id} className="border-t border-line"><td className="p-4"><p className="text-sm font-semibold">{sub.profiles?.full_name ?? "â€”"}</p><p className="text-xs text-navy-600">{sub.profiles?.email ?? sub.owner_id}</p></td>
+        <td className="p-4 text-sm">{sub.business_plans?.name ?? sub.business_plans?.tier ?? "â€”"}</td><td className="p-4 text-sm">{sub.currency_code} {Number(sub.amount_snapshot).toLocaleString()}</td>
+        <td className="p-4 text-xs">{sub.payment_status}</td><td className="p-4 text-xs">{sub.status}</td><td className="p-4 text-xs">{sub.starts_at ? new Date(sub.starts_at).toLocaleDateString() : "â€”"}</td><td className="p-4 text-xs">{sub.expires_at ? new Date(sub.expires_at).toLocaleDateString() : "No fixed expiry"}</td></tr>)}
+      {!subscriptions?.length && !error && <tr><td colSpan={7} className="p-10 text-center text-sm text-navy-500">No subscriptions found.</td></tr>}</tbody></table></div>
+  </div>;
 }

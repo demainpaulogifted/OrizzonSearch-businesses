@@ -50,6 +50,12 @@ export async function createEvent(_prev: ActionState, formData: FormData): Promi
     registrationUrl: formData.get("registrationUrl"),
   });
   if (!parsed.success) return { ok: false, message: null, error: parsed.error.issues[0].message };
+  const eventStarts = new Date(parsed.data.startsAt);
+  const eventEnds = new Date(parsed.data.endsAt);
+  if (Number.isNaN(eventStarts.getTime()) || Number.isNaN(eventEnds.getTime()) || eventEnds <= eventStarts || eventStarts <= new Date()) return { ok: false, message: null, error: 'The event must start in the future and end after its start.' };
+  if (new Date(parsed.data.endsAt).getTime() <= new Date(parsed.data.startsAt).getTime()) {
+    return { ok: false, message: null, error: "Event end time must be after its start time." };
+  }
 
   const supabase = await createClient();
   const { data: loc } = await supabase
@@ -80,7 +86,7 @@ export async function createEvent(_prev: ActionState, formData: FormData): Promi
     city: parsed.data.city || null, state_region: parsed.data.stateRegion || null,
     country_code: parsed.data.countryCode || null,
     latitude: parsed.data.latitude ?? null, longitude: parsed.data.longitude ?? null,
-    starts_at: parsed.data.startsAt, ends_at: parsed.data.endsAt,
+    starts_at: new Date(parsed.data.startsAt).toISOString(), ends_at: new Date(parsed.data.endsAt).toISOString(),
     organizer_name: parsed.data.organizerName || null,
     organizer_contact: parsed.data.organizerContact || null,
     ticket_url: parsed.data.ticketUrl || null,

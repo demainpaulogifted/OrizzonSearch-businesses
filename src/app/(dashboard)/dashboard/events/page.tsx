@@ -12,7 +12,7 @@ export default async function EventsPage() {
   const supabase = await createClient();
   const { data: events } = await supabase
     .from("events")
-    .select("id, slug, name, starts_at, ends_at, moderation_status, event_categories(name)")
+    .select("id, slug, name, starts_at, ends_at, moderation_status, rejection_reason, event_categories(name)")
     .eq("organizer_id", user.id)
     .order("created_at", { ascending: false });
 
@@ -52,6 +52,7 @@ export default async function EventsPage() {
                   {e.moderation_status.replaceAll("_"," ")}
                 </Badge>
               </div>
+              {e.moderation_status === "rejected" && e.rejection_reason && <p className="mt-3 rounded-lg bg-red-50 p-3 text-xs text-red-700">Reason: {e.rejection_reason}</p>}
               <p className="mt-2 text-xs text-navy-600">
                 {startsAt.toLocaleDateString()} at {startsAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                 {isPast && " (past)"}
