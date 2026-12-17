@@ -25,38 +25,12 @@ const TILE_ICONS: Record<string, LucideIcon> = {
 function SeeAll({ href, label = "View All" }: { href: string; label?: string }) {
   return (
     <Link href={href} className="flex shrink-0 items-center gap-1 text-xs font-bold text-primary-700 md:text-sm">
-      <span className="md:hidden">See All</span>
-      <span className="hidden md:inline">{label}</span>
-      <ArrowRight className="size-4" />
-    </Link>
-  );
-}
-
-function FeaturedIcon() {
-  return (
-    <>
-      <Star className="size-5 fill-primary-600 text-primary-600 md:size-6" aria-hidden />
-    </>
-  );
-}
-
-export function Hero() {
-  return (
-    <section className="relative overflow-hidden">
-      <Image src={SKYLINE_PHOTO} alt="" fill priority sizes="100vw" className="object-cover" aria-hidden />
-      <div className="absolute inset-0 bg-gradient-to-r from-navy-950/95 via-brand-700/80 to-brand-600/30" aria-hidden />
-      <div className="relative mx-auto grid max-w-7xl gap-6 px-4 pb-14 pt-8 md:pb-24 md:pt-14 lg:grid-cols-[minmax(0,1fr)_320px] lg:px-6">
-        <div>
-          <h1 className="text-2xl font-extrabold leading-snug text-white md:text-4xl lg:text-5xl">
-            <span className="md:hidden">
-              Find the best <span className="text-accent-400">businesses</span> near you
-            </span>
-            <span className="hidden md:inline">
+      <span>
               OrizzonSearch <span className="text-accent-400">Business</span>
             </span>
           </h1>
-          <p className="mt-3 hidden max-w-xl text-lg text-white/90 md:block">
-            Find the best businesses, services and brands near you ’ anytime, anywhere.
+          <p className="mt-3 max-w-xl text-base md:text-lg text-white/90">
+            Find the best businesses, services and brands near you — anytime, anywhere.
           </p>
           <form action="/search" method="get" role="search" aria-label="Business search" className="mt-5 flex max-w-2xl items-center gap-1 rounded-full bg-white p-1.5 shadow-xl md:mt-7">
             <Search className="ml-3 size-5 shrink-0 text-navy-600" aria-hidden />

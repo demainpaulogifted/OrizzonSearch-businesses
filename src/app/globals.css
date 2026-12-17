@@ -48,3 +48,7 @@ h1,h2,h3{text-wrap:balance}
 /* MOBILE-GUARD2 */
 html,body{overflow-x:clip;max-width:100%}
 @media (max-width:767px){h1{white-space:normal;font-size:1.55rem;line-height:1.3}form[role=search]{max-width:100%;min-width:0}form[role=search] input{min-width:0;flex:1 1 8rem}}
+
+/* MOBILE-GUARD3 */
+html,body{overflow-x:clip;max-width:100%}
+@media (max-width:767px){h1,h1 *{white-space:normal !important;font-size:1.6rem !important;line-height:1.3 !important;overflow-wrap:anywhere}}
