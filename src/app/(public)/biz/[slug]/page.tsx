@@ -13,6 +13,7 @@ import { getMySavedBusinessIds, getMyFollowedBusinessIds } from "@/lib/customer/
 import { getCurrentUser, getIsAdmin } from "@/lib/auth/guards";
 import { Badge, ButtonLink, Card, Stars, buttonClasses } from "@/components/ui";
 import { BusinessGallery } from "@/components/gallery/business-gallery";
+import { richBusinessJsonLd, breadcrumbJsonLd } from "@/lib/seo-rich";
 import { ProfileActions } from "./actions";
 import { ShareButton } from "./share-button";
 import { ReviewForm } from "./review-form";
@@ -135,10 +136,29 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
   const galleryImages = (media ?? []).map((m: any) => ({ src: m.public_url, alt: m.title ?? b.name, caption: m.caption }));
   const reviewRows = (reviews ?? []) as { id: string; rating: number; title: string | null; body: string; created_at: string; author: { full_name: string | null }[] | null }[];
   const avgRating = reviewRows.length ? Math.round((reviewRows.reduce((a, r) => a + r.rating, 0) / reviewRows.length) * 10) / 10 : 0;
+  const richLd = richBusinessJsonLd({
+    name: b.name, slug: b.slug, description: b.description, tagline: b.tagline,
+    phone: b.primary_phone, website: b.website, logoUrl: b.logo_url, coverImageUrl: b.cover_image_url,
+    addressLine1: loc.address_line1, city: loc.city, state: loc.state_region,
+    postalCode: loc.postal_code, country: loc.country_code,
+    latitude: loc.latitude, longitude: loc.longitude,
+    categoryName: (b.category as any)?.name ?? null,
+    keywords, sameAs: social.map((s: any) => s.url),
+    rating: avgRating, reviewCount: reviewCount ?? reviewRows.length,
+    reviews: reviewRows.slice(0, 5).map((r) => ({ author: r.author?.[0]?.full_name ?? "Reviewer", rating: r.rating, title: r.title, body: r.body, date: r.created_at })),
+    hours: hours.map((h: any) => ({ weekday: h.weekday, opensAt: h.opens_at, closesAt: h.closes_at, isClosed: h.is_closed })),
+  });
+  const breadcrumbLd = breadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    { name: "Categories", path: "/categories" },
+    ...((b.category as any) ? [{ name: (b.category as any).name, path: `/categories#${(b.category as any).slug}` }] : []),
+    { name: b.name, path: `/biz/${b.slug}` },
+  ]);
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(richLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }} />
       <link rel="canonical" href={siteUrl(`/biz/${b.slug}`)} />
 
       <div className="border-b border-line bg-soft">

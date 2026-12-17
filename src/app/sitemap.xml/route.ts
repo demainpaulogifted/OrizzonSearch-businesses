@@ -1,46 +1,25 @@
-import { createClient } from "@/lib/supabase/server";
-import { getSiteUrl } from "@/lib/env";
+import { siteUrl } from "@/lib/seo";
+import { publishedBusinesses, citySlug, locOf } from "@/lib/discover";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export async function GET() {
-  const base = getSiteUrl();
-  const supabase = await createClient();
-  const { data: businesses } = await supabase
-    .from("businesses")
-    .select("slug, updated_at")
-    .eq("publication_status", "published")
-    .eq("moderation_status", "approved");
-
-  const statics = ["/", "/categories", "/top-businesses", "/search", "/events"];
-  const urls = [
-    ...statics.map((p) => ({ loc: `${base}${p}`, lastmod: new Date().toISOString(), priority: p === "/" ? 1.0 : 0.7 })),
-    ...(businesses ?? []).map((b) => ({
-      loc: `${base}/biz/${b.slug}`,
-      lastmod: b.updated_at,
-      priority: 0.8,
-    })),
+  const businesses = await publishedBusinesses();
+  const cities = Array.from(new Set(businesses.map((b) => locOf(b)?.city).filter((c): c is string => !!c)));
+  const paths = [
+    "/", "/categories", "/top-businesses", "/locations", "/search",
+    ...businesses.map((b) => `/biz/${b.slug}`),
+    ...cities.map((c) => `/locations/${citySlug(c)}`),
   ];
-
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls
-  .map(
-    (u) => `  <url>
-    <loc>${escapeXml(u.loc)}</loc>
-    <lastmod>${u.lastmod}</lastmod>
-    <priority>${u.priority.toFixed(1)}</priority>
-  </url>`
-  )
-  .join("\n")}
-</urlset>`;
-
-  return new Response(xml, {
-    headers: { "Content-Type": "application/xml", "Cache-Control": "public, max-age=3600, s-maxage=3600" },
-  });
-}
-
-function escapeXml(s: string) {
-  return s.replace(/[<>&'"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" }[c]!));
+  const now = new Date().toISOString();
+  const xml =
+    `<?xml version="1.0" encoding="UTF-8"?>\n` +
+    `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+    paths.map((p) =>
+      `  <url>\n    <loc>${siteUrl(p)}</loc>\n    <lastmod>${now}</lastmod>\n` +
+      `    <changefreq>${p === "/" ? "daily" : p.startsWith("/biz/") ? "weekly" : "daily"}</changefreq>\n` +
+      `    <priority>${p === "/" ? "1.0" : p.startsWith("/biz/") ? "0.9" : "0.7"}</priority>\n  </url>`
+    ).join("\n") +
+    `\n</urlset>`;
+  return new Response(xml, { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
 }
