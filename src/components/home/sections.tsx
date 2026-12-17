@@ -55,8 +55,8 @@ export function Hero() {
               OrizzonSearch <span className="text-accent-400">Business</span>
             </span>
           </h1>
-          <p className="mt-3 hidden max-w-xl text-lg text-white/90 md:block">
-            Find the best businesses, services and brands near you ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â anytime, anywhere.
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/90 sm:text-base md:mt-3 md:text-lg">
+            Find the best businesses, services and brands near you — anytime, anywhere.
           </p>
           <form action="/search" method="get" role="search" aria-label="Business search" className="mt-5 flex max-w-2xl items-center gap-1 rounded-full bg-white p-1.5 shadow-xl md:mt-7">
             <Search className="ml-3 size-5 shrink-0 text-navy-600" aria-hidden />
