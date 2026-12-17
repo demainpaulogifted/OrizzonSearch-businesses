@@ -4,7 +4,7 @@ import Image from "next/image";
 import { Star, BadgeCheck, MapPin, Trophy } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { ButtonLink, Card, SectionHeader, buttonClasses } from "@/components/ui";
-import { BusinessCard } from "@/components/business/business-card";
+import { BusinessCard, regionName } from "@/components/business/business-card";
 
 export const metadata: Metadata = { title: "Top Businesses" };
 
@@ -42,7 +42,7 @@ export default async function TopBusinessesPage() {
               photo={b.cover_image_url || b.logo_url}
               rating={rating}
               reviews={reviews.length}
-              location={loc ? [loc.city, loc.country_code].filter(Boolean).join(", ") : null}
+              location={loc ? [loc.city, regionName(loc.country_code)].filter(Boolean).join(", ") : null}
               topRated={b.verification_status === "verified"}
               verified={b.verification_status === "verified"}
             />

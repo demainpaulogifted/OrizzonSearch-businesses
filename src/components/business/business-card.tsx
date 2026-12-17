@@ -3,6 +3,11 @@ import Link from "next/link";
 import { ArrowRight, BadgeCheck, MapPin, Star, Store } from "lucide-react";
 import { Card, Stars, buttonClasses } from "@/components/ui";
 
+export function regionName(code?: string | null): string {
+  if (!code) return "";
+  try { return new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code; } catch { return code; }
+}
+
 export function compactCount(n: number): string {
   if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, "") + "k";
   return String(n);
@@ -20,7 +25,7 @@ export function BusinessCard({
   return (
     <Card className="group flex h-full flex-col overflow-hidden rounded-2xl shadow-sm transition-shadow hover:shadow-lg">
       <Link href={`/biz/${slug}`} className="block">
-        <div className="relative h-40 md:h-44">
+        <div className="relative aspect-[4/3]">
           {photo ? (
             <Image src={photo} alt={name} fill sizes="(max-width:768px) 50vw, 25vw" className="object-cover transition-transform duration-300 group-hover:scale-105" />
           ) : (
@@ -50,7 +55,7 @@ export function BusinessCard({
         </div>
       </Link>
       <div className="mt-auto flex justify-end px-4 pb-4 pt-2">
-        <Link href={`/biz/${slug}`} className={buttonClasses("outlinePrimary", "sm", "h-9 whitespace-nowrap px-3 text-xs md:px-4 md:text-sm")}>
+        <Link href={`/biz/${slug}`} className={buttonClasses("outlinePrimary", "sm", "h-9 max-w-full whitespace-nowrap px-3 text-xs md:px-4 md:text-sm")}>
           View Business
           <ArrowRight className="size-4" />
         </Link>

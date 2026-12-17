@@ -8,6 +8,7 @@ import {
 import { ButtonLink, Card, SectionHeader, Stars, buttonClasses } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/server";
+import { regionName } from "@/components/business/business-card";
 import { BusinessCard as SharedCard } from "@/components/business/business-card";
 import {
   CATEGORY_TILES, FEATURED_BUSINESSES, HERO_LOCATIONS, MORE_BUSINESSES,
@@ -145,13 +146,15 @@ export async function BusinessCard({ b }: { b: HomeBusiness }) {
   let location: string | null = b.location ?? null;
   let rating = typeof b.rating === "number" ? b.rating : 0.1;
   let label = b.reviewsLabel ?? "0";
+  let verified = false;
   if (!b.sample) {
     const supabase = await createClient();
-    const { data: row } = await supabase.from("businesses").select("id").eq("slug", b.slug).maybeSingle();
+    const { data: row } = await supabase.from("businesses").select("id, verification_status").eq("slug", b.slug).maybeSingle();
     if (row) {
+      verified = row.verification_status === "verified";
       const { data: locs } = await supabase.from("business_locations").select("city, country_code, is_primary").eq("business_id", row.id).order("is_primary", { ascending: false }).limit(1);
       const l = locs?.[0];
-      if (l) location = [l.city, l.country_code].filter(Boolean).join(", ") || location;
+      if (l) location = [l.city, regionName(l.country_code)].filter(Boolean).join(", ") || location;
       const { data: revs } = await supabase.from("reviews").select("rating").eq("business_id", row.id).eq("moderation_status", "approved");
       const n = revs?.length ?? 0;
       if (n > 0) rating = Math.round((revs!.reduce((a: number, r: { rating: number }) => a + r.rating, 0) / n) * 10) / 10;
@@ -161,13 +164,13 @@ export async function BusinessCard({ b }: { b: HomeBusiness }) {
   return (
     <Card className="group flex h-full flex-col overflow-hidden rounded-2xl shadow-sm transition-shadow hover:shadow-lg">
       <Link href={`/biz/${b.slug}`} className="block">
-        <div className="relative h-40 md:h-44">
+        <div className="relative aspect-[4/3]">
           {b.photo ? (
             <Image src={b.photo} alt={b.name} fill sizes="(max-width:768px) 50vw, 25vw" className="object-cover" />
           ) : (
             <div className="h-full bg-gradient-to-br from-primary-50 via-soft to-brand-50" />
           )}
-          {b.topRated && (
+          {(b.topRated || verified) && (
             <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-primary-600 px-3 py-1 text-xs font-bold text-white shadow">
               Top Rated <Star className="size-3.5 fill-accent-400 text-accent-400" aria-hidden />
             </span>
@@ -185,7 +188,7 @@ export async function BusinessCard({ b }: { b: HomeBusiness }) {
         </div>
       </Link>
       <div className="mt-auto flex justify-end px-4 pb-4 pt-2">
-        <Link href={`/biz/${b.slug}`} className={buttonClasses("outlinePrimary", "sm", "h-9 whitespace-nowrap px-3 text-xs md:px-4 md:text-sm")}>
+        <Link href={`/biz/${b.slug}`} className={buttonClasses("outlinePrimary", "sm", "h-9 max-w-full whitespace-nowrap px-3 text-xs md:px-4 md:text-sm")}>
           View Business
           <ArrowRight className="size-4" />
         </Link>
@@ -199,7 +202,7 @@ export function FeaturedBusinesses({ businesses }: { businesses: HomeBusiness[] 
       <SectionHeader title="Featured Businesses" icon={<FeaturedIcon />} action={<SeeAll href="/top-businesses" />} />
       <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:gap-4 md:px-0">
         {businesses.slice(0, 6).map((b) => (
-          <div key={b.slug} className="w-[46%] shrink-0 sm:w-[38%] md:w-[30%] lg:w-[23%]">
+          <div key={b.slug} className="w-[82%] shrink-0 sm:w-[46%] md:w-[38%] lg:w-[23%]">
             <BusinessCard b={b} />
           </div>
         ))}
@@ -243,7 +246,7 @@ export function MoreBusinesses({ businesses }: { businesses: HomeBusiness[] }) {
         icon={<TrendingUp className="size-5 text-primary-600 md:size-6" aria-hidden />}
         action={<SeeAll href="/search" />}
       />
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
         {businesses.map((b) => (
           <BusinessCard key={b.slug} b={b} />
         ))}
