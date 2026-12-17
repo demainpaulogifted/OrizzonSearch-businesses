@@ -64,7 +64,27 @@ export async function searchBusinesses(raw: unknown): Promise<SearchOutput> {
 
   // Fetch a bounded candidate set before distance filtering so nearby results are
   // not incorrectly paginated before the radius calculation.
-  const { data, error } = await query.order("created_at", { ascending: false }).limit(1000);
+  const dataRows: unknown[] = [];
+  const pageSize = 500;
+  let queryError: { message: string } | null = null;
+
+  for (let from = 0; ; from += pageSize) {
+    const { data: batch, error } = await query
+      .order("created_at", { ascending: false })
+      .range(from, from + pageSize - 1);
+
+    if (error) {
+      queryError = error;
+      break;
+    }
+
+    const rows = batch ?? [];
+    dataRows.push(...rows);
+    if (rows.length < pageSize) break;
+  }
+
+  const data = dataRows as SearchRow[];
+  const error = queryError;
   if (error) {
     console.warn("[search] query failed:", error.message);
     return { items: [], total: 0, page: input.page, pageSize: input.pageSize, input };
@@ -75,7 +95,7 @@ export async function searchBusinesses(raw: unknown): Promise<SearchOutput> {
   const weekday = now.getUTCDay();
   const time = `${String(now.getUTCHours()).padStart(2, "0")}:${String(now.getUTCMinutes()).padStart(2, "0")}:00`;
 
-  let items: SearchResult[] = ((data ?? []) as unknown as SearchRow[]).flatMap((r) => {
+  let items: SearchResult[] = (data ?? []).flatMap((r) => {
     const loc = r.primary_location?.[0];
     if (!loc) return [];
     if (needle) {

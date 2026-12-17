@@ -93,3 +93,29 @@ export function localBusinessJsonLd(b: {
     parentOrganization: { "@type": "Organization", name: "OrizzonSearch Business" },
   };
 }
+export function placeMetadata(p: { slug: string; name: string; kind: string }) {
+  const title = `Discover Businesses in ${p.name}`;
+  const description = `Discover Businesses in ${p.name} — browse verified local businesses, stores and services in ${p.name}. Compare ratings, read customer reviews, view photos, opening hours, phone numbers and directions on OrizzonSearch Business.`;
+  return {
+    title,
+    description,
+    alternates: { canonical: siteUrl(`/discover/${p.slug}`) },
+    openGraph: { title: `${title} | OrizzonSearch Business`, description, url: siteUrl(`/discover/${p.slug}`), type: "website" },
+    twitter: { card: "summary", title, description },
+  };
+}
+export function placeJsonLd(p: { slug: string; name: string }, items: { name: string; slug: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: `Discover Businesses in ${p.name}`,
+    url: siteUrl(`/discover/${p.slug}`),
+    mainEntity: { "@type": "ItemList", itemListElement: items.map((b, i) => ({ "@type": "ListItem", position: i + 1, url: siteUrl(`/biz/${b.slug}`), name: b.name })) },
+  };
+}
+export function faqJsonLd(items: { q: string; a: string }[]) {
+  return { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: items.map((i) => ({ "@type": "Question", name: i.q, acceptedAnswer: { "@type": "Answer", text: i.a } })) };
+}
+export function websiteJsonLd() {
+  return { "@context": "https://schema.org", "@type": "WebSite", name: "OrizzonSearch Business", url: siteUrl("/"), potentialAction: { "@type": "SearchAction", target: `${siteUrl("/search")}?q={search_term_string}`, "query-input": "required name=search_term_string" } };
+}
