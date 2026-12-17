@@ -210,7 +210,11 @@ export async function FeaturedBusinesses({ businesses }: { businesses: HomeBusin
   };
   const all = (pool ?? []).map(map);
   const picked = interests.length ? all.filter((b) => b.category && interests.includes(b.category)).slice(0, 4) : [];
-  const fresh = [...all].sort((a, b) => String(b.created).localeCompare(String(a.created))).slice(0, 4);
+  const featuredSlugs = new Set(businesses.map((b) => b.slug));
+  const fresh = [...all]
+    .filter((b) => !featuredSlugs.has(b.slug))
+    .sort((a, b) => String(b.created).localeCompare(String(a.created)))
+    .slice(0, 4);
   const since = new Date(Date.now() - 864e5).toISOString();
   const { count: views24 } = await supabase.from("profile_views").select("*", { count: "exact", head: true }).gte("created_at", since);
   const { count: indexed } = await supabase.from("businesses").select("*", { count: "exact", head: true }).eq("publication_status", "published").eq("moderation_status", "approved");
@@ -228,7 +232,7 @@ export async function FeaturedBusinesses({ businesses }: { businesses: HomeBusin
         <span className="inline-flex items-center gap-1.5"><span className="size-1.5 animate-pulse rounded-full bg-green-500" aria-hidden /> Live discovery</span>
         <span>{(views24 ?? 0).toLocaleString()} profile views in 24h</span>
         <span>{(indexed ?? 0).toLocaleString()} businesses indexed</span>
-        <Link href="/near-me" className="text-primary-700 hover:text-brand-700">Businesses near me ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢</Link>
+        <Link href="/near-me" className="text-primary-700 hover:text-brand-700">Businesses near me →</Link>
       </div>
       {picked.length > 0 && (
         <div className="mt-6">
