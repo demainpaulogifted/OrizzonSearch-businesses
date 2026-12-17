@@ -1,33 +1,35 @@
+import { ArrowRight, Flame, LayoutGrid, MapPin, Search, Store, TrendingUp } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowRight, BarChart3, Briefcase, Car, ChevronRight, Flame, Globe, GraduationCap,
-  HeartPulse, Home, Info, Laptop, LayoutGrid, MapPin, Plane, Plus, Search,
-  ShoppingBag, Sprout, Star, Store, TrendingUp, Trophy, Utensils, Zap, type LucideIcon,
-} from "lucide-react";
-import { ButtonLink, Card, SectionHeader, Stars, buttonClasses } from "@/components/ui";
-import { cookies } from "next/headers";
-import { cn } from "@/lib/utils";
-import { createClient } from "@/lib/supabase/server";
-import { regionName } from "@/components/business/business-card";
-import { BusinessCard as SharedCard } from "@/components/business/business-card";
-import {
-  CATEGORY_TILES, FEATURED_BUSINESSES, HERO_LOCATIONS, MORE_BUSINESSES,
-  POPULAR_CATEGORY_CARDS, POPULAR_SEARCHES, SKYLINE_PHOTO, type HomeBusiness, type PopularCategoryCard,
-} from "@/lib/demo-data";
+import { Badge, ButtonLink, Card, buttonClasses, cn } from "@/components/ui";
 
-const TILE_ICONS: Record<string, LucideIcon> = {
-  restaurants: Utensils, shopping: ShoppingBag, health: HeartPulse, realestate: Home,
-  technology: Laptop, education: GraduationCap, automotive: Car, business: Briefcase,
-  travel: Plane, building: Store,
+const SKYLINE_PHOTO = "/hero-skyline.jpg";
+const HERO_LOCATIONS = ["Lagos", "Abuja", "Port Harcourt", "Kano", "Ibadan"];
+const POPULAR_SEARCHES = ["Restaurants", "Medical Clinics", "Real Estate", "Fashion Stores", "Tech Services"];
+const CATEGORY_TILES = [
+  { slug: "restaurants", name: "Restaurants", short: "Food", icon: "food", color: "text-orange-600" },
+  { slug: "medical-clinics", name: "Medical", short: "Health", icon: "health", color: "text-red-600" },
+  { slug: "real-estate", name: "Real Estate", short: "Property", icon: "home", color: "text-blue-600" },
+  { slug: "fashion-stores", name: "Fashion", short: "Style", icon: "shirt", color: "text-pink-600" },
+  { slug: "tech-services", name: "Tech Services", short: "Tech", icon: "code", color: "text-purple-600" },
+];
+const TILE_ICONS: Record<string, any> = {
+  food: () => <span className="text-lg">🍽️</span>,
+  health: () => <span className="text-lg">⚕️</span>,
+  home: () => <span className="text-lg">🏠</span>,
+  shirt: () => <span className="text-lg">👕</span>,
+  code: () => <span className="text-lg">💻</span>,
 };
 
-function SeeAll({ href, label = "View All" }: { href: string; label?: string }) {
+export function Hero() {
   return (
-    <Link href={href} className="flex shrink-0 items-center gap-1 text-xs font-bold text-primary-700 md:text-sm">
-      <span>
-              OrizzonSearch <span className="text-accent-400">Business</span>
-            </span>
+    <section className="relative overflow-hidden">
+      <Image src={SKYLINE_PHOTO} alt="" fill priority sizes="100vw" className="object-cover" aria-hidden />
+      <div className="absolute inset-0 bg-gradient-to-r from-navy-950/95 via-brand-700/80 to-brand-600/30" aria-hidden />
+      <div className="relative mx-auto grid max-w-7xl gap-6 px-4 pb-14 pt-8 md:pb-24 md:pt-14 lg:grid-cols-[minmax(0,1fr)_320px] lg:px-6">
+        <div>
+          <h1 className="text-2xl font-extrabold leading-snug text-white md:text-4xl lg:text-5xl">
+            OrizzonSearch <span className="text-accent-400">Business</span>
           </h1>
           <p className="mt-3 max-w-xl text-base md:text-lg text-white/90">
             Find the best businesses, services and brands near you — anytime, anywhere.
@@ -72,7 +74,7 @@ function SeeAll({ href, label = "View All" }: { href: string; label?: string }) 
               <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary-50">
                 <TrendingUp className="size-5 text-primary-600" aria-hidden />
               </span>
-              <p className="text-lg font-extrabold leading-snug text-navy-900">Get Your Business — Discovered!</p>
+              <p className="text-lg font-extrabold leading-snug text-navy-900">Get Your Business Discovered!</p>
             </div>
             <p className="mt-2 text-sm text-navy-600">List your business on OrizzonSearch and reach more customers.</p>
             <ButtonLink href="/dashboard/businesses" className="mt-4 w-full">
@@ -117,169 +119,95 @@ export function CategoryShortcutRow() {
   );
 }
 
-export async function BusinessCard({ b }: { b: HomeBusiness }) {
-  let location: string | null = b.location ?? null;
-  let rating = typeof b.rating === "number" ? b.rating : 0.1;
-  let label = b.reviewsLabel ?? "0";
-  let verified = false;
-  if (!b.sample) {
-    const supabase = await createClient();
-    const { data: row } = await supabase.from("businesses").select("id, verification_status").eq("slug", b.slug).maybeSingle();
-    if (row) {
-      verified = row.verification_status === "verified";
-      const { data: locs } = await supabase.from("business_locations").select("city, country_code, is_primary").eq("business_id", row.id).order("is_primary", { ascending: false }).limit(1);
-      const l = locs?.[0];
-      if (l) location = [l.city, regionName(l.country_code)].filter(Boolean).join(", ") || location;
-      const { data: revs } = await supabase.from("reviews").select("rating").eq("business_id", row.id).eq("moderation_status", "approved");
-      const n = revs?.length ?? 0;
-      if (n > 0) rating = Math.round((revs!.reduce((a: number, r: { rating: number }) => a + r.rating, 0) / n) * 10) / 10;
-      label = n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, "") + "k" : String(n);
-    }
-  }
+export function FeaturedBusinesses({ businesses }: { businesses: any[] }) {
+  if (businesses.length === 0) return null;
   return (
-    <Card className="group flex h-[240px] flex-col overflow-hidden rounded-xl shadow-[0_1px_2px_rgba(11,31,58,0.06),0_10px_28px_-14px_rgba(11,31,58,0.22)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_2px_4px_rgba(11,31,58,0.08),0_16px_36px_-16px_rgba(124,58,237,0.35)] md:h-[280px]">
-      <Link href={`/${b.slug}`} className="relative block min-h-0 flex-[2] overflow-hidden bg-soft">
-        {b.photo ? (
-          <Image src={b.photo} alt={b.name} fill sizes="(max-width:768px) 48vw, 25vw" className="object-cover object-[center_30%] transition-transform duration-300 group-hover:scale-[1.04]" />
-        ) : (
-          <div className="h-full bg-gradient-to-br from-primary-50 via-soft to-brand-50" />
-        )}
-        {(b.topRated || verified) && (
-          <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-primary-600 px-2 py-0.5 text-[10px] font-bold text-white shadow-sm">
-            Top Rated <Star className="size-3 fill-accent-400 text-accent-400" aria-hidden />
-          </span>
-        )}
-        {b.sample && (
-          <span className="absolute left-2 top-2 rounded bg-navy-950/50 px-1.5 py-0.5 text-[9px] font-medium text-white/90">Sample</span>
-        )}
-      </Link>
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-2.5 pt-1.5 md:px-3 md:pt-1.5">
-        <div className="space-y-0.5">
-          <h3 className="line-clamp-1 text-[12px] font-extrabold leading-[1.25] text-navy-900 group-hover:text-brand-700 md:text-[14px]">{b.name}</h3>
-          <Stars rating={rating} reviewsLabel={label} />
-          <p className="flex items-center gap-1 text-[11px] text-navy-600 md:text-xs">
-            <MapPin className="size-3.5 shrink-0 text-primary-600" aria-hidden /> {location || "Address on profile"}
-          </p>
-        </div>
-        <div className="mt-auto flex justify-end pb-1 md:pb-1.5">
-          <Link href={`/${b.slug}`} className={buttonClasses("outlinePrimary", "sm", "h-6 gap-1 whitespace-nowrap px-2.5 text-[11px] md:h-7 md:px-3 md:text-xs")}>
-            View Business
-            <ArrowRight className="size-3.5" />
-          </Link>
-        </div>
+    <section className="mt-8">
+      <div className="mb-4 flex items-center justify-between">
+        <h2 className="text-lg font-extrabold text-navy-900 md:text-xl">Featured Businesses</h2>
+        <ButtonLink href="/search" variant="outlinePrimary" size="sm">View all</ButtonLink>
       </div>
-    </Card>
-  );
-}
-
-export async function FeaturedBusinesses({ businesses }: { businesses: HomeBusiness[] }) {
-  const cookieStore = await cookies();
-  const interests = decodeURIComponent(cookieStore.get("oz_interests")?.value ?? "").split(",").filter(Boolean);
-  const supabase = await createClient();
-  const { data: pool } = await supabase.from("businesses").select("id,name,slug,cover_image_url,logo_url,verification_status,created_at,business_categories(slug,name),primary_location:business_locations!inner(city,country_code),reviews(rating,moderation_status)").eq("publication_status", "published").eq("moderation_status", "approved").limit(48);
-  const map = (b: any) => {
-    const revs = (b.reviews ?? []).filter((r: any) => r.moderation_status === "approved");
-    const loc = (b.primary_location ?? [])[0];
-    return { id: b.id, name: b.name, slug: b.slug, photo: b.cover_image_url || b.logo_url, rating: revs.length ? revs.reduce((a: number, r: any) => a + r.rating, 0) / revs.length : 0.1, reviews: revs.length, location: loc ? [loc.city, loc.country_code].filter(Boolean).join(", ") : null, verified: b.verification_status === "verified", topRated: b.verification_status === "verified", category: b.business_categories?.slug ?? null, created: b.created_at };
-  };
-  const all = (pool ?? []).map(map);
-  const picked = interests.length ? all.filter((b) => b.category && interests.includes(b.category)).slice(0, 4) : [];
-  const featuredSlugs = new Set(businesses.map((b) => b.slug));
-  const fresh = [...all]
-    .filter((b) => !featuredSlugs.has(b.slug))
-    .sort((a, b) => String(b.created).localeCompare(String(a.created)))
-    .slice(0, 4);
-  const since = new Date(Date.now() - 864e5).toISOString();
-  const { count: views24 } = await supabase.from("profile_views").select("*", { count: "exact", head: true }).gte("created_at", since);
-  const { count: indexed } = await supabase.from("businesses").select("*", { count: "exact", head: true }).eq("publication_status", "published").eq("moderation_status", "approved");
-  return (
-    <section aria-labelledby="featured-heading" className="mt-6 md:mt-8">
-      <SectionHeader title="Featured Businesses" icon={<FeaturedIcon />} action={<SeeAll href="/top-businesses" />} />
-      <div className="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 md:mx-0 md:gap-4 md:px-0">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {businesses.slice(0, 6).map((b) => (
-          <div key={b.slug} className="w-[48%] shrink-0 sm:w-[38%] md:w-[30%] lg:w-[23%]">
-            <BusinessCard b={b} />
-          </div>
+          <Card key={b.slug} className="overflow-hidden transition-shadow hover:shadow-lg">
+            <Link href={`/${b.slug}`} className="block">
+              <div className="relative aspect-[4/3] bg-soft">
+                {b.photo ? (
+                  <Image src={b.photo} alt={b.name} fill className="object-cover" sizes="(max-width:768px) 100vw, 33vw" />
+                ) : (
+                  <div className="absolute inset-0 flex items-center justify-center text-4xl">🏢</div>
+                )}
+              </div>
+              <div className="p-4">
+                <div className="mb-2 flex items-start justify-between gap-2">
+                  <h3 className="line-clamp-2 text-base font-bold text-navy-900">{b.name}</h3>
+                  {b.verified && <Badge tone="brand" className="shrink-0"><span className="text-xs">✓</span></Badge>}
+                </div>
+                <p className="mb-1 text-sm font-medium text-navy-700">{b.category}</p>
+              </div>
+            </Link>
+          </Card>
         ))}
-      </div>
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-soft px-3 py-2 text-[11px] font-semibold text-navy-600 md:text-xs">
-        <span className="inline-flex items-center gap-1.5"><span className="size-1.5 animate-pulse rounded-full bg-green-500" aria-hidden /> Live discovery</span>
-        <span>{(views24 ?? 0).toLocaleString()} profile views in 24h</span>
-        <span>{(indexed ?? 0).toLocaleString()} businesses indexed</span>
-        <Link href="/near-me" className="text-primary-700 hover:text-brand-700">Businesses near me →</Link>
-      </div>
-      {picked.length > 0 && (
-        <div className="mt-6">
-          <SectionHeader title="Picked for your interests" icon={<Star className="size-5 fill-primary-600 text-primary-600" aria-hidden />} action={<SeeAll href="/search" />} />
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:gap-4 xl:grid-cols-4">
-            {picked.map((b) => (<BusinessCard key={b.id} b={{ ...b, location: b.location ?? undefined }} />))}
-          </div>
-        </div>
-      )}
-      {fresh.length > 0 && (
-        <div className="mt-6">
-          <SectionHeader title="New on OrizzonSearch" icon={<TrendingUp className="size-5 text-primary-600" aria-hidden />} action={<SeeAll href="/top-businesses" />} />
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:gap-4 xl:grid-cols-4">
-            {fresh.map((b) => (<BusinessCard key={b.id} b={{ ...b, location: b.location ?? undefined }} />))}
-          </div>
-        </div>
-      )}
-    </section>
-  );
-}
-export function GrowStrip() {
-  return (
-    <section className="mt-6 md:mt-8">
-      <div className="flex flex-col gap-3 rounded-xl border border-line bg-gradient-to-r from-primary-50 via-white to-brand-50 p-4 md:flex-row md:items-center md:justify-between md:p-5">
-        <div className="flex items-start gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-white shadow-sm"><Sprout className="size-5 text-green-600" aria-hidden /></span>
-          <div>
-            <p className="flex items-center gap-1.5 text-sm font-extrabold text-navy-900 md:text-base">Grow Your Business <Info className="size-3.5 text-navy-600" aria-hidden /></p>
-            <p className="mt-0.5 text-xs text-navy-600 md:text-sm">Get discovered by more customers across Nigeria and beyond.</p>
-          </div>
-        </div>
-        <ButtonLink href="/dashboard/businesses" size="sm" className="shrink-0 whitespace-nowrap">Add Your Business <ArrowRight className="size-4" /></ButtonLink>
       </div>
     </section>
   );
 }
 
-export function PopularCategories({ categories }: { categories?: PopularCategoryCard[] }) {
-  const cards = categories && categories.length > 0 ? categories : POPULAR_CATEGORY_CARDS;
+export function PopularCategories({ categories }: { categories: any[] }) {
+  if (categories.length === 0) return null;
   return (
-    <section className="mt-8">
-      <SectionHeader
-        title="Popular Categories"
-        icon={<LayoutGrid className="size-5 text-primary-600 md:size-6" aria-hidden />}
-      />
-      <div className="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 md:mx-0 md:gap-4 md:px-0">
-        {cards.map((c) => (
-          <Link
-            key={c.slug}
-            href={c.id ? `/search?categoryId=${c.id}` : `/search?q=${encodeURIComponent(c.name)}`}
-            className="group w-[23%] shrink-0 overflow-hidden rounded-xl border border-line bg-white transition-shadow hover:shadow-md sm:w-[22%] md:w-[18%] lg:w-[14%]"
-          >
-            <div className="relative h-20 md:h-28 bg-soft">
-              <Image src={c.photo} alt={c.name} fill sizes="(max-width:768px) 30vw, 15vw" className="object-cover transition-transform group-hover:scale-105" />
-            </div>
-            <p className="p-2 text-center text-[11px] font-bold leading-tight text-navy-900 group-hover:text-brand-700 md:text-sm">{c.name}</p>
+    <section className="mt-10">
+      <div className="mb-4 flex items-center justify-between">
+        <h2 className="text-lg font-extrabold text-navy-900 md:text-xl">Popular Categories</h2>
+        <ButtonLink href="/categories" variant="outlinePrimary" size="sm">All categories</ButtonLink>
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {categories.slice(0, 8).map((c) => (
+          <Link key={c.slug} href={`/categories#${c.slug}`} className="group">
+            <Card className="overflow-hidden transition-all hover:shadow-md hover:-translate-y-0.5">
+              <div className="relative aspect-[4/3] bg-gradient-to-br from-navy-100 to-soft">
+                {c.photo ? (
+                  <Image src={c.photo} alt={c.name} fill className="object-cover" sizes="(max-width:768px) 50vw, 25vw" />
+                ) : (
+                  <div className="absolute inset-0 flex items-center justify-center text-5xl opacity-40">📁</div>
+                )}
+              </div>
+              <div className="p-3 text-center">
+                <h3 className="text-sm font-bold text-navy-900">{c.name}</h3>
+              </div>
+            </Card>
           </Link>
         ))}
       </div>
     </section>
   );
 }
-export function MoreBusinesses({ businesses }: { businesses: HomeBusiness[] }) {
+
+export function MoreBusinesses({ businesses }: { businesses: any[] }) {
+  if (businesses.length === 0) return null;
   return (
-    <section className="mt-8">
-      <SectionHeader
-        title="More Businesses for You"
-        icon={<TrendingUp className="size-5 text-primary-600 md:size-6" aria-hidden />}
-        action={<SeeAll href="/search" />}
-      />
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:gap-4 xl:grid-cols-4">
-        {businesses.map((b) => (
-          <BusinessCard key={b.slug} b={b} />
+    <section className="mt-10">
+      <h2 className="mb-4 text-lg font-extrabold text-navy-900 md:text-xl">More Businesses Near You</h2>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {businesses.slice(6).map((b) => (
+          <Card key={b.slug} className="flex overflow-hidden transition-shadow hover:shadow-lg">
+            <Link href={`/${b.slug}`} className="flex flex-1 items-center gap-4 p-3">
+              <div className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-soft">
+                {b.photo ? (
+                  <Image src={b.photo} alt={b.name} fill className="object-cover" sizes="80px" />
+                ) : (
+                  <div className="absolute inset-0 flex items-center justify-center text-2xl">🏢</div>
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-start justify-between gap-2">
+                  <h3 className="line-clamp-1 text-sm font-bold text-navy-900">{b.name}</h3>
+                  {b.verified && <Badge tone="brand" className="shrink-0"><span className="text-xs">✓</span></Badge>}
+                </div>
+                <p className="line-clamp-1 text-xs text-navy-600">{b.category}</p>
+              </div>
+            </Link>
+          </Card>
         ))}
       </div>
     </section>
@@ -289,43 +217,22 @@ export function MoreBusinesses({ businesses }: { businesses: HomeBusiness[] }) {
 export function RightRail() {
   return (
     <div className="space-y-4">
-      <Card className="relative overflow-hidden border-0 bg-gradient-to-br from-primary-600 via-primary-700 to-brand-700 p-5 text-white">
-        <Globe className="size-7 text-white/90" aria-hidden />
-        <p className="mt-2 text-xl font-extrabold leading-snug">Grow Your Business Online</p>
-        <p className="mt-1 text-sm text-white/80">Be visible. Get customers. Grow faster.</p>
-        <ButtonLink href="/dashboard/businesses" variant="outline" size="sm" className="mt-4 bg-white">
-          Learn More <ArrowRight className="size-4" />
+      <Card className="bg-gradient-to-br from-brand-600 to-primary-600 p-5 text-white">
+        <h3 className="mb-2 text-base font-extrabold">List Your Business</h3>
+        <p className="mb-3 text-sm opacity-90">Reach thousands of local customers</p>
+        <ButtonLink href="/dashboard/businesses" variant="white" size="sm" className="w-full">
+          Get Started Free <ArrowRight className="size-4" />
         </ButtonLink>
-        <div className="pointer-events-none absolute bottom-4 right-4 flex items-end gap-1 opacity-40" aria-hidden>
-          <span className="h-6 w-2.5 rounded-sm bg-white" />
-          <span className="h-10 w-2.5 rounded-sm bg-white" />
-          <span className="h-14 w-2.5 rounded-sm bg-white" />
-          <span className="h-20 w-2.5 rounded-sm bg-accent-400" />
-        </div>
       </Card>
       <Card className="p-4">
-        <p className="mb-2 flex items-center gap-2 text-sm font-extrabold text-navy-900">
-          <Zap className="size-4 text-primary-600" aria-hidden /> Quick Links
-        </p>
-        <ul className="space-y-1 text-sm">
-          {[
-            { href: "/categories", label: "Browse All Categories", icon: LayoutGrid },
-            { href: "/top-businesses", label: "Top Rated Businesses", icon: Trophy },
-            { href: "/dashboard/businesses", label: "Add Your Business", icon: Plus },
-            { href: "/dashboard", label: "Business Dashboard", icon: BarChart3 },
-          ].map((l) => (
-            <li key={l.href}>
-              <Link href={l.href} className="flex items-center gap-2 rounded-lg px-2 py-2 text-navy-700 hover:bg-soft hover:text-brand-700">
-                <l.icon className="size-4 text-primary-600" aria-hidden />
-                <span className="flex-1">{l.label}</span>
-                <ChevronRight className="size-4 text-navy-600" aria-hidden />
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <h3 className="mb-2 text-sm font-extrabold text-navy-900">Quick Links</h3>
+        <div className="space-y-1.5 text-sm">
+          <Link href="/near-me" className="block text-navy-600 hover:text-brand-700">Businesses Near Me</Link>
+          <Link href="/top-businesses" className="block text-navy-600 hover:text-brand-700">Top Rated</Link>
+          <Link href="/discover" className="block text-navy-600 hover:text-brand-700">Discover</Link>
+          <Link href="/events" className="block text-navy-600 hover:text-brand-700">Events</Link>
+        </div>
       </Card>
     </div>
   );
 }
-
-export { FEATURED_BUSINESSES, MORE_BUSINESSES };
