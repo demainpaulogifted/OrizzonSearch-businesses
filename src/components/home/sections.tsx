@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { ButtonLink, Card, SectionHeader, Stars, buttonClasses } from "@/components/ui";
 import { cn } from "@/lib/utils";
+import { BusinessCard as SharedCard } from "@/components/business/business-card";
 import {
   CATEGORY_TILES, FEATURED_BUSINESSES, HERO_LOCATIONS, MORE_BUSINESSES,
   POPULAR_CATEGORY_CARDS, POPULAR_SEARCHES, SKYLINE_PHOTO, type HomeBusiness, type PopularCategoryCard,
@@ -141,40 +142,18 @@ export function CategoryShortcutRow() {
 
 export function BusinessCard({ b }: { b: HomeBusiness }) {
   return (
-    <Card className="group overflow-hidden rounded-2xl shadow-sm transition-shadow hover:shadow-lg">
-      <Link href={`/biz/${b.slug}`} className="block">
-        <div className="relative h-40 md:h-44">
-          <Image src={b.photo} alt={b.name} fill sizes="(max-width:768px) 50vw, 25vw" className="object-cover" />
-          {b.topRated && (
-            <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-primary-600 px-3 py-1 text-xs font-bold text-white shadow">
-              Top Rated <Star className="size-3 fill-accent-400 text-accent-400" aria-hidden />
-            </span>
-          )}
-          {b.sample && (
-            <span className="absolute left-2 top-2 rounded bg-navy-950/50 px-1.5 py-0.5 text-[10px] font-medium text-white/90">Sample</span>
-          )}
-        </div>
-        <div className="p-4 pb-2">
-          <h3 className="line-clamp-1 text-base font-extrabold text-navy-900 group-hover:text-brand-700 md:text-lg">{b.name}</h3>
-          {typeof b.rating === "number" ? <Stars rating={b.rating} reviewsLabel={b.reviewsLabel} /> : null}
-          {b.location && (
-            <p className="mt-1.5 flex items-center gap-1 text-sm text-navy-700">
-              <MapPin className="size-4 shrink-0 text-primary-600" aria-hidden /> {b.location}
-            </p>
-          )}
-        </div>
-      </Link>
-      <div className="flex justify-end px-4 pb-4 pt-2">
-        <Link href={`/biz/${b.slug}`} className={buttonClasses("outlinePrimary", "sm", "h-9 px-4 text-sm")}>
-          
-          View Business
-          <ArrowRight className="size-3.5" />
-        </Link>
-      </div>
-    </Card>
+    <SharedCard
+      name={b.name}
+      slug={b.slug}
+      photo={b.photo}
+      rating={b.rating}
+      reviewsLabel={b.reviewsLabel}
+      location={b.location}
+      topRated={b.topRated}
+      sample={b.sample}
+    />
   );
 }
-
 export function FeaturedBusinesses({ businesses }: { businesses: HomeBusiness[] }) {
   return (
     <section aria-labelledby="featured-heading" className="mt-6 md:mt-8">

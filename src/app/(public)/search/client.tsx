@@ -8,6 +8,7 @@ import { Button, Card } from "@/components/ui";
 import { searchBusinesses, type SearchInput, type SearchOutput, type SearchResult } from "@/lib/search/actions";
 import { BusinessMap, type MapPoint } from "@/components/map/business-map";
 import { cn } from "@/lib/utils";
+import { BusinessCard } from "@/components/business/business-card";
 
 export function SearchClient({
   categories, initial,
@@ -124,7 +125,7 @@ export function SearchClient({
           </Button>
         </div>
 
-        <div className={cn("space-y-3", view === "map" && "hidden lg:block")}>
+        <div className={cn("grid grid-cols-1 gap-3 sm:grid-cols-2", view === "map" && "hidden lg:block")}>
           {loading && <p className="text-center text-xs text-navy-600">Loadingâ€¦</p>}
           {results.items.length === 0 && (
             <Card className="p-6 text-center">
@@ -153,45 +154,18 @@ export function SearchClient({
 
 function ResultCard({ item, onFocus }: { item: SearchResult; onFocus: () => void }) {
   return (
-    <a
-      id={`card-${item.slug}`}
-      href={`/biz/${item.slug}`}
-      onMouseEnter={onFocus}
-      className="group block overflow-hidden rounded-xl border border-line bg-white transition-shadow hover:shadow-md"
-    >
-      <div className="grid grid-cols-[120px_1fr] gap-3 p-3 md:grid-cols-[160px_1fr]">
-        <div className="relative h-24 overflow-hidden rounded-lg bg-soft md:h-28">
-          {item.coverImageUrl ? (
-            <Image src={item.coverImageUrl} alt={item.name} fill className="object-cover" sizes="160px" />
-          ) : item.logoUrl ? (
-            <Image src={item.logoUrl} alt={item.name} fill className="object-cover" sizes="160px" />
-          ) : (
-            <div className="grid h-full place-items-center text-xs text-navy-600">No image</div>
-          )}
-        </div>
-        <div className="min-w-0">
-          <div className="flex items-center gap-1">
-            <h3 className="truncate text-sm font-extrabold text-navy-900 group-hover:text-brand-700">{item.name}</h3>
-            {item.verificationStatus === "verified" && <BadgeCheck className="size-4 shrink-0 text-brand-600" />}
-          </div>
-          {item.tagline && <p className="line-clamp-1 text-xs text-navy-600">{item.tagline}</p>}
-          {item.categoryName && (
-            <span className="mt-1 inline-block rounded-full bg-primary-50 px-2 py-0.5 text-[11px] font-semibold text-primary-700">
-              {item.categoryName}
-            </span>
-          )}
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-navy-600">
-            {item.reviewCount > 0 && (
-              <span className="inline-flex items-center gap-1">
-                <Star className="size-3 fill-accent-400 text-accent-400" />
-                <span className="font-semibold text-amber-600">{item.rating}</span>
-                ({item.reviewCount})
-              </span>
-            )}
-            {item.city && <span className="inline-flex items-center gap-1"><MapPin className="size-3" /> {item.city}{item.distanceKm != null && `, ${item.distanceKm} km`}</span>}
-          </div>
-        </div>
-      </div>
-    </a>
+    <div id={`card-${item.slug}`} onMouseEnter={onFocus}>
+      <BusinessCard
+        name={item.name}
+        slug={item.slug}
+        photo={item.coverImageUrl || item.logoUrl}
+        rating={item.rating}
+        reviews={item.reviewCount}
+        location={item.city}
+        topRated={item.verificationStatus === "verified"}
+        verified={item.verificationStatus === "verified"}
+        tagline={item.tagline}
+      />
+    </div>
   );
 }
