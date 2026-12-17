@@ -56,7 +56,7 @@ export function Hero() {
             </span>
           </h1>
           <p className="mt-3 hidden max-w-xl text-lg text-white/90 md:block">
-            Find the best businesses, services and brands near you ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢Å¡Ã‚Â¬ÃƒÂ¢Ã¢Â¬Ã‚Â anytime, anywhere.
+            Find the best businesses, services and brands near you ’ anytime, anywhere.
           </p>
           <form action="/search" method="get" role="search" aria-label="Business search" className="mt-5 flex max-w-2xl items-center gap-1 rounded-full bg-white p-1.5 shadow-xl md:mt-7">
             <Search className="ml-3 size-5 shrink-0 text-navy-600" aria-hidden />
@@ -98,7 +98,7 @@ export function Hero() {
               <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary-50">
                 <TrendingUp className="size-5 text-primary-600" aria-hidden />
               </span>
-              <p className="text-lg font-extrabold leading-snug text-navy-900">Get Your Business Discovered!</p>
+              <p className="text-lg font-extrabold leading-snug text-navy-900">Get Your Business — Discovered!</p>
             </div>
             <p className="mt-2 text-sm text-navy-600">List your business on OrizzonSearch and reach more customers.</p>
             <ButtonLink href="/dashboard/businesses" className="mt-4 w-full">

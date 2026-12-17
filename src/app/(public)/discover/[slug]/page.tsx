@@ -102,7 +102,7 @@ export default async function DiscoverPlace({ params }: { params: Promise<{ slug
     },
     {
       q: `Is OrizzonSearch Business Google Business Profile or Google Merchant Center?`,
-      a: `No. OrizzonSearch Business is an independent business discovery platform and is not affiliated with Google. Google Business Profile and Google Merchant Center are separate Google services.`,
+      a: `No. OrizzonSearch Business is an independent Business — Discovery platform and is not affiliated with Google. Google Business Profile and Google Merchant Center are separate Google services.`,
     },
     {
       q: `Can I find businesses near me in ${p.name}?`,

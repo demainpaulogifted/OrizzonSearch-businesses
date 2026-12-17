@@ -32,8 +32,8 @@ export default async function PaymentSettingsPage() {
                     <div>
                       <p className="font-medium text-navy-900 capitalize">{provider}</p>
                       <p className="text-xs text-navy-600">
-                        {gateway?.is_enabled ? 'Ã¢Å““ Enabled' : 'Ã¢Å“— Disabled'} |
-                        Credentials: {hasCredentials ? 'Ã¢Å““ Configured' : 'Ã¢Å“— Missing'}
+                        {gateway?.is_enabled ? '““ Enabled' : '“— Disabled'} |
+                        Credentials: {hasCredentials ? '““ Configured' : '“— Missing'}
                       </p>
                     </div>
                     <div className="flex gap-2">
