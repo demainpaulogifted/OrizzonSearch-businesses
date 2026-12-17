@@ -47,13 +47,8 @@ export function Hero() {
       <div className="absolute inset-0 bg-gradient-to-r from-navy-950/95 via-brand-700/80 to-brand-600/30" aria-hidden />
       <div className="relative mx-auto grid max-w-7xl gap-6 px-4 pb-14 pt-8 md:pb-24 md:pt-14 lg:grid-cols-[minmax(0,1fr)_320px] lg:px-6">
         <div>
-          <h1 className="text-2xl font-extrabold leading-snug text-white md:text-4xl lg:text-5xl">
-            <span className="md:hidden">
-              Find the best <span className="text-accent-400">businesses</span> near you
-            </span>
-            <span className="hidden md:inline">
-              OrizzonSearch <span className="text-accent-400">Business</span>
-            </span>
+          <h1 className="whitespace-nowrap text-[clamp(1.05rem,5vw,1.5rem)] font-extrabold leading-tight text-white sm:text-2xl md:text-4xl lg:text-5xl">
+            OrizzonSearch <span className="text-accent-400">Business</span>
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/90 sm:text-base md:mt-3 md:text-lg">
             Find the best businesses, services and brands near you — anytime, anywhere.
