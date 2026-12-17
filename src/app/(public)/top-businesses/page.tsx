@@ -33,7 +33,7 @@ export default async function TopBusinessesPage() {
           const loc = (b.primary_location as any[])[0];
           const cat = (b.business_categories as { name?: string } | null)?.name;
           const reviews = (b.reviews as any[]).filter((r: any) => r.moderation_status === "approved");
-          const rating = reviews.length ? reviews.reduce((a: number, r: any) => a + r.rating, 0) / reviews.length : 0;
+          const rating = reviews.length ? reviews.reduce((a: number, r: any) => a + r.rating, 0) / reviews.length : 0.1;
           return (
             <BusinessCard
               key={b.id}

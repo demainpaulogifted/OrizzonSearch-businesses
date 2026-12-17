@@ -159,7 +159,7 @@ function ResultCard({ item, onFocus }: { item: SearchResult; onFocus: () => void
         name={item.name}
         slug={item.slug}
         photo={item.coverImageUrl || item.logoUrl}
-        rating={item.rating}
+        rating={item.rating || 0.1}
         reviews={item.reviewCount}
         location={item.city}
         topRated={item.verificationStatus === "verified"}

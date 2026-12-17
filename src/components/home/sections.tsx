@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { ButtonLink, Card, SectionHeader, Stars, buttonClasses } from "@/components/ui";
 import { cn } from "@/lib/utils";
+import { createClient } from "@/lib/supabase/server";
 import { BusinessCard as SharedCard } from "@/components/business/business-card";
 import {
   CATEGORY_TILES, FEATURED_BUSINESSES, HERO_LOCATIONS, MORE_BUSINESSES,
@@ -140,18 +141,56 @@ export function CategoryShortcutRow() {
   );
 }
 
-export function BusinessCard({ b }: { b: HomeBusiness }) {
+export async function BusinessCard({ b }: { b: HomeBusiness }) {
+  let location: string | null = b.location ?? null;
+  let rating = typeof b.rating === "number" ? b.rating : 0.1;
+  let label = b.reviewsLabel ?? "0";
+  if (!b.sample) {
+    const supabase = await createClient();
+    const { data: row } = await supabase.from("businesses").select("id").eq("slug", b.slug).maybeSingle();
+    if (row) {
+      const { data: locs } = await supabase.from("business_locations").select("city, country_code, is_primary").eq("business_id", row.id).order("is_primary", { ascending: false }).limit(1);
+      const l = locs?.[0];
+      if (l) location = [l.city, l.country_code].filter(Boolean).join(", ") || location;
+      const { data: revs } = await supabase.from("reviews").select("rating").eq("business_id", row.id).eq("moderation_status", "approved");
+      const n = revs?.length ?? 0;
+      if (n > 0) rating = Math.round((revs!.reduce((a: number, r: { rating: number }) => a + r.rating, 0) / n) * 10) / 10;
+      label = n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, "") + "k" : String(n);
+    }
+  }
   return (
-    <SharedCard
-      name={b.name}
-      slug={b.slug}
-      photo={b.photo}
-      rating={b.rating}
-      reviewsLabel={b.reviewsLabel}
-      location={b.location}
-      topRated={b.topRated}
-      sample={b.sample}
-    />
+    <Card className="group flex h-full flex-col overflow-hidden rounded-2xl shadow-sm transition-shadow hover:shadow-lg">
+      <Link href={`/biz/${b.slug}`} className="block">
+        <div className="relative h-40 md:h-44">
+          {b.photo ? (
+            <Image src={b.photo} alt={b.name} fill sizes="(max-width:768px) 50vw, 25vw" className="object-cover" />
+          ) : (
+            <div className="h-full bg-gradient-to-br from-primary-50 via-soft to-brand-50" />
+          )}
+          {b.topRated && (
+            <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-primary-600 px-3 py-1 text-xs font-bold text-white shadow">
+              Top Rated <Star className="size-3.5 fill-accent-400 text-accent-400" aria-hidden />
+            </span>
+          )}
+          {b.sample && (
+            <span className="absolute left-3 top-3 rounded bg-navy-950/50 px-1.5 py-0.5 text-[10px] font-medium text-white/90">Sample</span>
+          )}
+        </div>
+        <div className="p-4 pb-2">
+          <h3 className="line-clamp-1 text-base font-extrabold text-navy-900 group-hover:text-brand-700 md:text-lg">{b.name}</h3>
+          <Stars rating={rating} reviewsLabel={label} />
+          <p className="mt-1.5 flex items-center gap-1 text-sm text-navy-700">
+            <MapPin className="size-4 shrink-0 text-primary-600" aria-hidden /> {location || "Address on profile"}
+          </p>
+        </div>
+      </Link>
+      <div className="mt-auto flex justify-end px-4 pb-4 pt-2">
+        <Link href={`/biz/${b.slug}`} className={buttonClasses("outlinePrimary", "sm", "h-9 whitespace-nowrap px-3 text-xs md:px-4 md:text-sm")}>
+          View Business
+          <ArrowRight className="size-4" />
+        </Link>
+      </div>
+    </Card>
   );
 }
 export function FeaturedBusinesses({ businesses }: { businesses: HomeBusiness[] }) {

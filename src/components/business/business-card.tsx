@@ -43,14 +43,14 @@ export function BusinessCard({
             {verified && <BadgeCheck className="size-4 shrink-0 text-brand-600" aria-hidden />}
           </div>
           {tagline && <p className="mt-0.5 line-clamp-1 text-xs text-navy-600">{tagline}</p>}
-          <Stars rating={rating ?? 0} reviewsLabel={label} />
+          <Stars rating={rating ?? 0.1} reviewsLabel={label} />
           <p className="mt-1.5 flex items-center gap-1 text-sm text-navy-700">
             <MapPin className="size-4 shrink-0 text-primary-600" aria-hidden /> {location || "Address on profile"}
           </p>
         </div>
       </Link>
       <div className="mt-auto flex justify-end px-4 pb-4 pt-2">
-        <Link href={`/biz/${slug}`} className={buttonClasses("outlinePrimary", "sm", "h-9 px-4 text-sm")}>
+        <Link href={`/biz/${slug}`} className={buttonClasses("outlinePrimary", "sm", "h-9 whitespace-nowrap px-3 text-xs md:px-4 md:text-sm")}>
           View Business
           <ArrowRight className="size-4" />
         </Link>
