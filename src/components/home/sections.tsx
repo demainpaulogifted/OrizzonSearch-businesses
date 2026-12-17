@@ -6,6 +6,7 @@ import {
   ShoppingBag, Sprout, Star, Store, TrendingUp, Trophy, Utensils, Zap, type LucideIcon,
 } from "lucide-react";
 import { ButtonLink, Card, SectionHeader, Stars, buttonClasses } from "@/components/ui";
+import { cookies } from "next/headers";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/server";
 import { regionName } from "@/components/business/business-card";
@@ -55,7 +56,7 @@ export function Hero() {
             </span>
           </h1>
           <p className="mt-3 hidden max-w-xl text-lg text-white/90 md:block">
-            Find the best businesses, services and brands near you â€” anytime, anywhere.
+            Find the best businesses, services and brands near you ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â anytime, anywhere.
           </p>
           <form action="/search" method="get" role="search" aria-label="Business search" className="mt-5 flex max-w-2xl items-center gap-1 rounded-full bg-white p-1.5 shadow-xl md:mt-7">
             <Search className="ml-3 size-5 shrink-0 text-navy-600" aria-hidden />
@@ -197,7 +198,22 @@ export async function BusinessCard({ b }: { b: HomeBusiness }) {
   );
 }
 
-export function FeaturedBusinesses({ businesses }: { businesses: HomeBusiness[] }) {
+export async function FeaturedBusinesses({ businesses }: { businesses: HomeBusiness[] }) {
+  const cookieStore = await cookies();
+  const interests = decodeURIComponent(cookieStore.get("oz_interests")?.value ?? "").split(",").filter(Boolean);
+  const supabase = await createClient();
+  const { data: pool } = await supabase.from("businesses").select("id,name,slug,cover_image_url,logo_url,verification_status,created_at,business_categories(slug,name),primary_location:business_locations!inner(city,country_code),reviews(rating,moderation_status)").eq("publication_status", "published").eq("moderation_status", "approved").limit(48);
+  const map = (b: any) => {
+    const revs = (b.reviews ?? []).filter((r: any) => r.moderation_status === "approved");
+    const loc = (b.primary_location ?? [])[0];
+    return { id: b.id, name: b.name, slug: b.slug, photo: b.cover_image_url || b.logo_url, rating: revs.length ? revs.reduce((a: number, r: any) => a + r.rating, 0) / revs.length : 0.1, reviews: revs.length, location: loc ? [loc.city, loc.country_code].filter(Boolean).join(", ") : null, verified: b.verification_status === "verified", topRated: b.verification_status === "verified", category: b.business_categories?.slug ?? null, created: b.created_at };
+  };
+  const all = (pool ?? []).map(map);
+  const picked = interests.length ? all.filter((b) => b.category && interests.includes(b.category)).slice(0, 4) : [];
+  const fresh = [...all].sort((a, b) => String(b.created).localeCompare(String(a.created))).slice(0, 4);
+  const since = new Date(Date.now() - 864e5).toISOString();
+  const { count: views24 } = await supabase.from("profile_views").select("*", { count: "exact", head: true }).gte("created_at", since);
+  const { count: indexed } = await supabase.from("businesses").select("*", { count: "exact", head: true }).eq("publication_status", "published").eq("moderation_status", "approved");
   return (
     <section aria-labelledby="featured-heading" className="mt-6 md:mt-8">
       <SectionHeader title="Featured Businesses" icon={<FeaturedIcon />} action={<SeeAll href="/top-businesses" />} />
@@ -208,6 +224,28 @@ export function FeaturedBusinesses({ businesses }: { businesses: HomeBusiness[] 
           </div>
         ))}
       </div>
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-soft px-3 py-2 text-[11px] font-semibold text-navy-600 md:text-xs">
+        <span className="inline-flex items-center gap-1.5"><span className="size-1.5 animate-pulse rounded-full bg-green-500" aria-hidden /> Live discovery</span>
+        <span>{(views24 ?? 0).toLocaleString()} profile views in 24h</span>
+        <span>{(indexed ?? 0).toLocaleString()} businesses indexed</span>
+        <Link href="/near-me" className="text-primary-700 hover:text-brand-700">Businesses near me ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢</Link>
+      </div>
+      {picked.length > 0 && (
+        <div className="mt-6">
+          <SectionHeader title="Picked for your interests" icon={<Star className="size-5 fill-primary-600 text-primary-600" aria-hidden />} action={<SeeAll href="/search" />} />
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:gap-4 xl:grid-cols-4">
+            {picked.map((b) => (<BusinessCard key={b.id} b={{ ...b, location: b.location ?? undefined }} />))}
+          </div>
+        </div>
+      )}
+      {fresh.length > 0 && (
+        <div className="mt-6">
+          <SectionHeader title="New on OrizzonSearch" icon={<TrendingUp className="size-5 text-primary-600" aria-hidden />} action={<SeeAll href="/top-businesses" />} />
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:gap-4 xl:grid-cols-4">
+            {fresh.map((b) => (<BusinessCard key={b.id} b={{ ...b, location: b.location ?? undefined }} />))}
+          </div>
+        </div>
+      )}
     </section>
   );
 }

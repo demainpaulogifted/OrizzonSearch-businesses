@@ -5,12 +5,34 @@ import { ToastProvider } from "@/components/toast";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
+import { getSiteUrl } from "@/lib/env";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+const siteUrl = getSiteUrl();
 
 export const metadata: Metadata = {
-  title: { default: "OrizzonSearch Business â€” Discover trusted local businesses", template: "%s | OrizzonSearch Business" },
-  description: "Search, compare and connect with trusted businesses near you. List and grow your own business on OrizzonSearch Business.",
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: "OrizzonSearch Business | Discover Local Businesses Worldwide",
+    template: "%s | OrizzonSearch Business",
+  },
+  description:
+    "Discover businesses near you and worldwide. Find local services, shops, restaurants and professionals by city, state or country. Explore business profiles, reviews and contact details, or list your business to get discovered online.",
+  applicationName: "OrizzonSearch Business",
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    siteName: "OrizzonSearch Business",
+    url: siteUrl,
+    title: "OrizzonSearch Business | Discover Local Businesses Worldwide",
+    description: "Find businesses near you or anywhere in the world. Search local services, explore trusted business profiles and get discovered by customers.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "OrizzonSearch Business | Discover Local Businesses Worldwide",
+    description: "Find businesses near you or anywhere in the world.",
+  },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
 };
 
 export const viewport: Viewport = {
