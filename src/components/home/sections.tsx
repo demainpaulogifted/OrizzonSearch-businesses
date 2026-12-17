@@ -162,36 +162,36 @@ export async function BusinessCard({ b }: { b: HomeBusiness }) {
     }
   }
   return (
-    <Card className="group flex h-full flex-col overflow-hidden rounded-xl shadow-[0_1px_2px_rgba(11,31,58,0.06),0_10px_28px_-14px_rgba(11,31,58,0.22)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_2px_4px_rgba(11,31,58,0.08),0_16px_36px_-16px_rgba(124,58,237,0.35)]">
-      <Link href={`/biz/${b.slug}`} className="block">
-        <div className="relative aspect-[12/5] overflow-hidden bg-soft">
-          {b.photo ? (
-            <Image src={b.photo} alt={b.name} fill sizes="(max-width:768px) 48vw, 25vw" className="object-cover transition-transform duration-300 group-hover:scale-[1.04]" />
-          ) : (
-            <div className="h-full bg-gradient-to-br from-primary-50 via-soft to-brand-50" />
-          )}
-          {(b.topRated || verified) && (
-            <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-primary-600 px-2 py-0.5 text-[10px] font-bold text-white shadow-sm">
-              Top Rated <Star className="size-3 fill-accent-400 text-accent-400" aria-hidden />
-            </span>
-          )}
-          {b.sample && (
-            <span className="absolute left-2 top-2 rounded bg-navy-950/50 px-1.5 py-0.5 text-[9px] font-medium text-white/90">Sample</span>
-          )}
-        </div>
-        <div className="space-y-1 p-2.5 pb-1.5 md:p-3 md:pb-2">
-          <h3 className="line-clamp-1 text-[13px] font-extrabold leading-snug text-navy-900 group-hover:text-brand-700 md:text-[15px]">{b.name}</h3>
+    <Card className="group flex h-[240px] flex-col overflow-hidden rounded-xl shadow-[0_1px_2px_rgba(11,31,58,0.06),0_10px_28px_-14px_rgba(11,31,58,0.22)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_2px_4px_rgba(11,31,58,0.08),0_16px_36px_-16px_rgba(124,58,237,0.35)] md:h-[280px]">
+      <Link href={`/biz/${b.slug}`} className="relative block min-h-0 flex-[2] overflow-hidden bg-soft">
+        {b.photo ? (
+          <Image src={b.photo} alt={b.name} fill sizes="(max-width:768px) 48vw, 25vw" className="object-cover object-[center_30%] transition-transform duration-300 group-hover:scale-[1.04]" />
+        ) : (
+          <div className="h-full bg-gradient-to-br from-primary-50 via-soft to-brand-50" />
+        )}
+        {(b.topRated || verified) && (
+          <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-primary-600 px-2 py-0.5 text-[10px] font-bold text-white shadow-sm">
+            Top Rated <Star className="size-3 fill-accent-400 text-accent-400" aria-hidden />
+          </span>
+        )}
+        {b.sample && (
+          <span className="absolute left-2 top-2 rounded bg-navy-950/50 px-1.5 py-0.5 text-[9px] font-medium text-white/90">Sample</span>
+        )}
+      </Link>
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-2.5 pt-1.5 md:px-3 md:pt-1.5">
+        <div className="space-y-0.5">
+          <h3 className="line-clamp-1 text-[12px] font-extrabold leading-[1.25] text-navy-900 group-hover:text-brand-700 md:text-[14px]">{b.name}</h3>
           <Stars rating={rating} reviewsLabel={label} />
           <p className="flex items-center gap-1 text-[11px] text-navy-600 md:text-xs">
             <MapPin className="size-3.5 shrink-0 text-primary-600" aria-hidden /> {location || "Address on profile"}
           </p>
         </div>
-      </Link>
-      <div className="mt-auto flex justify-end px-2.5 pb-2.5 pt-1 md:px-3 md:pb-3">
-        <Link href={`/biz/${b.slug}`} className={buttonClasses("outlinePrimary", "sm", "h-7 gap-1 whitespace-nowrap px-2.5 text-[11px] md:h-8 md:px-3 md:text-xs")}>
-          View Business
-          <ArrowRight className="size-3.5" />
-        </Link>
+        <div className="mt-auto flex justify-end pb-1 md:pb-1.5">
+          <Link href={`/biz/${b.slug}`} className={buttonClasses("outlinePrimary", "sm", "h-6 gap-1 whitespace-nowrap px-2.5 text-[11px] md:h-7 md:px-3 md:text-xs")}>
+            View Business
+            <ArrowRight className="size-3.5" />
+          </Link>
+        </div>
       </div>
     </Card>
   );
