@@ -119,8 +119,8 @@ export function SectionHeader({ title, subtitle, icon, action }: { title: string
 
 export function Stars({ rating, reviewsLabel }: { rating: number; reviewsLabel?: string }) {
   return (
-    <span className="mt-1 inline-flex items-center gap-1 text-xs text-navy-600">
-      <Star className="size-3.5 fill-accent-400 text-accent-400" aria-hidden />
+    <span className="mt-1 inline-flex items-center gap-1 text-xs text-navy-600 md:text-sm">
+      <Star className="size-4 fill-accent-400 text-accent-400" aria-hidden />
       <span className="font-bold text-amber-600">{rating.toFixed(1)}</span>
       {reviewsLabel ? <span>({reviewsLabel} reviews)</span> : null}
     </span>

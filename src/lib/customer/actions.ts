@@ -74,10 +74,12 @@ export async function submitReview(_prev: ActionState, formData: FormData): Prom
     rating: parsed.data.rating,
     title: parsed.data.title || null,
     body: parsed.data.body,
+    moderation_status: "approved",
   });
   if (error) return { ok: false, message: null, error: error.message };
-  revalidatePath("/biz");
-  return { ok: true, message: "Review submitted for moderation.", error: null };
+  const { data: bizRow } = await supabase.from("businesses").select("slug").eq("id", parsed.data.businessId).maybeSingle();
+  revalidatePath(bizRow ? `/biz/${bizRow.slug}` : "/biz");
+  return { ok: true, message: "Thanks! Your review is now live.", error: null };
 }
 
 export async function getMySavedBusinessIds(): Promise<Set<string>> {

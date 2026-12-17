@@ -31,8 +31,7 @@ function SeeAll({ href, label = "View All" }: { href: string; label?: string }) 
 function FeaturedIcon() {
   return (
     <>
-      <Star className="hidden size-6 fill-accent-400 text-accent-400 md:block" aria-hidden />
-      <Star className="size-5 fill-primary-600 text-primary-600 md:hidden" aria-hidden />
+      <Star className="size-5 fill-primary-600 text-primary-600 md:size-6" aria-hidden />
     </>
   );
 }
@@ -142,12 +141,12 @@ export function CategoryShortcutRow() {
 
 export function BusinessCard({ b }: { b: HomeBusiness }) {
   return (
-    <Card className="group overflow-hidden transition-shadow hover:shadow-md">
+    <Card className="group overflow-hidden rounded-2xl shadow-sm transition-shadow hover:shadow-lg">
       <Link href={`/biz/${b.slug}`} className="block">
-        <div className="relative h-28 md:h-36">
+        <div className="relative h-40 md:h-44">
           <Image src={b.photo} alt={b.name} fill sizes="(max-width:768px) 50vw, 25vw" className="object-cover" />
           {b.topRated && (
-            <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-primary-600 px-2.5 py-1 text-[11px] font-bold text-white">
+            <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-primary-600 px-3 py-1 text-xs font-bold text-white shadow">
               Top Rated <Star className="size-3 fill-accent-400 text-accent-400" aria-hidden />
             </span>
           )}
@@ -155,21 +154,20 @@ export function BusinessCard({ b }: { b: HomeBusiness }) {
             <span className="absolute left-2 top-2 rounded bg-navy-950/50 px-1.5 py-0.5 text-[10px] font-medium text-white/90">Sample</span>
           )}
         </div>
-        <div className="p-3">
-          <h3 className="line-clamp-1 text-sm font-extrabold text-navy-900 group-hover:text-brand-700 md:text-base">{b.name}</h3>
+        <div className="p-4 pb-2">
+          <h3 className="line-clamp-1 text-base font-extrabold text-navy-900 group-hover:text-brand-700 md:text-lg">{b.name}</h3>
           {typeof b.rating === "number" ? <Stars rating={b.rating} reviewsLabel={b.reviewsLabel} /> : null}
           {b.location && (
-            <p className="mt-1 flex items-center gap-1 text-xs text-navy-600">
-              <MapPin className="size-3.5 shrink-0 text-primary-600" aria-hidden /> {b.location}
+            <p className="mt-1.5 flex items-center gap-1 text-sm text-navy-700">
+              <MapPin className="size-4 shrink-0 text-primary-600" aria-hidden /> {b.location}
             </p>
           )}
         </div>
       </Link>
-      <div className="flex items-center justify-between gap-2 px-3 pb-3">
-        <span className="hidden rounded-full bg-primary-50 px-2.5 py-1 text-[11px] font-semibold text-primary-700 md:inline">{b.category}</span>
-        <Link href={`/biz/${b.slug}`} className={buttonClasses("outlinePrimary", "sm", "ml-auto h-8 px-3 text-xs")}>
+      <div className="flex justify-end px-4 pb-4 pt-2">
+        <Link href={`/biz/${b.slug}`} className={buttonClasses("outlinePrimary", "sm", "h-9 px-4 text-sm")}>
           
-          View
+          View Business
           <ArrowRight className="size-3.5" />
         </Link>
       </div>

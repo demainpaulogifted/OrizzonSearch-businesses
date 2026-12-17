@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -15,6 +15,7 @@ import { Badge, ButtonLink, Card, Stars, buttonClasses } from "@/components/ui";
 import { BusinessGallery } from "@/components/gallery/business-gallery";
 import { ProfileActions } from "./actions";
 import { ShareButton } from "./share-button";
+import { ReviewForm } from "./review-form";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -107,6 +108,8 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
     .from("business_media").select("*").eq("business_id", b.id).order("sort_order");
   const { data: reviews } = await supabase
     .from("reviews").select("id,rating,title,body,created_at,author:profiles(full_name)").eq("business_id", b.id).eq("moderation_status", "approved").order("created_at", { ascending: false }).limit(20);
+  const { count: reviewCount } = await supabase
+    .from("reviews").select("*", { count: "exact", head: true }).eq("business_id", b.id).eq("moderation_status", "approved");
 
   const saved = await getMySavedBusinessIds();
   const followed = await getMyFollowedBusinessIds();
@@ -185,7 +188,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
                 {b.tagline && <p className="mt-1 text-sm text-navy-600 md:text-base">{b.tagline}</p>}
                 <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-navy-600">
                   {(b.category as any) && (<span className="rounded-full bg-primary-50 px-2.5 py-1 text-xs font-semibold text-primary-700">{(b.category as any).name}</span>)}
-                  {reviewRows.length > 0 && <Stars rating={avgRating} reviewsLabel={String(reviewRows.length)} />}
+                  {reviewRows.length > 0 && <Stars rating={avgRating} reviewsLabel={String(reviewCount ?? reviewRows.length)} />}
                   {loc && (<span className="flex items-center gap-1"><MapPin className="size-4 text-primary-600" aria-hidden />{[loc.city, loc.state_region, loc.country_code].filter(Boolean).join(", ")}</span>)}
                 </div>
               </div>
@@ -194,13 +197,6 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
             <div className="mt-5">
               <ProfileActions businessId={b.id} slug={b.slug} phone={b.primary_phone} website={b.website} saved={isSaved} following={isFollowing} lat={loc?.latitude ?? null} lng={loc?.longitude ?? null} />
             </div>
-
-            {b.description && (
-              <section className="mt-6">
-                <h2 className="mb-2 text-sm font-extrabold text-navy-900">About</h2>
-                <p className="whitespace-pre-line text-sm leading-6 text-navy-700">{b.description}</p>
-              </section>
-            )}
 
             {keywords.length > 0 && (
               <div className="mt-4 flex flex-wrap gap-1.5">
@@ -213,25 +209,6 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
             <section>
               <h2 className="mb-3 text-sm font-extrabold text-navy-900">Photos</h2>
               <BusinessGallery images={galleryImages} />
-            </section>
-          )}
-
-          {(products ?? []).length > 0 && (
-            <section>
-              <h2 className="mb-3 text-sm font-extrabold text-navy-900">Products &amp; Services</h2>
-              <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-                {(products ?? []).map((p: any) => (
-                  <Card key={p.id} className="overflow-hidden">
-                    {p.image_url && (<div className="relative h-24"><Image src={p.image_url} alt={p.title} fill className="object-cover" sizes="(max-width:768px) 50vw, 25vw" /></div>)}
-                    <div className="p-3">
-                      <p className="line-clamp-1 text-sm font-bold text-navy-900">{p.title}</p>
-                      {typeof p.price === "number" && p.price > 0 && (<p className="mt-0.5 text-xs font-semibold text-brand-700">{p.currency_code ?? ""} {p.price.toLocaleString()}</p>)}
-                      {p.description && <p className="mt-1 line-clamp-2 text-xs text-navy-600">{p.description}</p>}
-                      {p.external_link && (<a href={p.external_link} target="_blank" rel="noopener" className="mt-2 inline-block text-xs font-semibold text-primary-700">Inquire</a>)}
-                    </div>
-                  </Card>
-                ))}
-              </div>
             </section>
           )}
 
@@ -252,11 +229,38 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
             </section>
           )}
 
+            {b.description && (
+              <section className="mt-6">
+                <h2 className="mb-2 text-sm font-extrabold text-navy-900">About</h2>
+                <p className="whitespace-pre-line text-sm leading-6 text-navy-700">{b.description}</p>
+              </section>
+            )}
+
+          {(products ?? []).length > 0 && (
+            <section>
+              <h2 className="mb-3 text-sm font-extrabold text-navy-900">Products &amp; Services</h2>
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+                {(products ?? []).map((p: any) => (
+                  <Card key={p.id} className="overflow-hidden">
+                    {p.image_url && (<div className="relative h-24"><Image src={p.image_url} alt={p.title} fill className="object-cover" sizes="(max-width:768px) 50vw, 25vw" /></div>)}
+                    <div className="p-3">
+                      <p className="line-clamp-1 text-sm font-bold text-navy-900">{p.title}</p>
+                      {typeof p.price === "number" && p.price > 0 && (<p className="mt-0.5 text-xs font-semibold text-brand-700">{p.currency_code ?? ""} {p.price.toLocaleString()}</p>)}
+                      {p.description && <p className="mt-1 line-clamp-2 text-xs text-navy-600">{p.description}</p>}
+                      {p.external_link && (<a href={p.external_link} target="_blank" rel="noopener" className="mt-2 inline-block text-xs font-semibold text-primary-700">Inquire</a>)}
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            </section>
+          )}
+
           <section>
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="flex items-center gap-1 text-sm font-extrabold text-navy-900"><MessageSquare className="size-4 text-primary-600" /> Reviews ({reviewRows.length})</h2>
+              <h2 className="flex items-center gap-1 text-sm font-extrabold text-navy-900"><MessageSquare className="size-4 text-primary-600" /> Reviews ({reviewCount ?? reviewRows.length})</h2>
               <ButtonLink href={user ? `#write-review` : `/login?next=/biz/${b.slug}`} variant="outlinePrimary" size="sm">Write a review</ButtonLink>
             </div>
+            {user ? <div className="mb-4"><ReviewForm businessId={b.id} /></div> : <p className="mb-4 rounded-lg bg-soft p-3 text-xs text-navy-600">Please <a href={`/login?next=/biz/${b.slug}`} className="font-semibold text-primary-700">sign in</a> to write a review.</p>}
             {reviewRows.length === 0 ? (
               <p className="rounded-lg bg-soft p-4 text-sm text-navy-600">No reviews yet. Be the first.</p>
             ) : (
