@@ -23,9 +23,9 @@ export function BusinessCard({
 }) {
   const label = reviewsLabel ?? (reviews != null ? compactCount(reviews) : "0");
   return (
-    <Card className="group flex h-full flex-col overflow-hidden rounded-2xl shadow-sm transition-shadow hover:shadow-lg">
+    <Card className="group flex h-full flex-col overflow-hidden rounded-xl shadow-[0_1px_2px_rgba(11,31,58,0.06),0_10px_28px_-14px_rgba(11,31,58,0.22)] transition-all duration-200 hover:-translate-y-0.5">
       <Link href={`/biz/${slug}`} className="block">
-        <div className="relative aspect-[4/3]">
+        <div className="relative aspect-[12/5]">
           {photo ? (
             <Image src={photo} alt={name} fill sizes="(max-width:768px) 50vw, 25vw" className="object-cover transition-transform duration-300 group-hover:scale-105" />
           ) : (
@@ -34,7 +34,7 @@ export function BusinessCard({
             </div>
           )}
           {topRated && (
-            <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-primary-600 px-3 py-1 text-xs font-bold text-white shadow">
+            <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-primary-600 px-2 py-0.5 text-[10px] font-bold text-white shadow">
               Top Rated <Star className="size-3.5 fill-accent-400 text-accent-400" aria-hidden />
             </span>
           )}
@@ -42,20 +42,20 @@ export function BusinessCard({
             <span className="absolute left-3 top-3 rounded bg-navy-950/50 px-1.5 py-0.5 text-[10px] font-medium text-white/90">Sample</span>
           )}
         </div>
-        <div className="p-4 pb-2">
+        <div className="space-y-1 p-2.5 pb-1.5 md:p-3 md:pb-2">
           <div className="flex items-start justify-between gap-1">
-            <h3 className="line-clamp-1 text-base font-extrabold text-navy-900 group-hover:text-brand-700 md:text-lg">{name}</h3>
+            <h3 className="line-clamp-1 text-[13px] font-extrabold leading-snug text-navy-900 group-hover:text-brand-700 md:text-[15px]">{name}</h3>
             {verified && <BadgeCheck className="size-4 shrink-0 text-brand-600" aria-hidden />}
           </div>
           {tagline && <p className="mt-0.5 line-clamp-1 text-xs text-navy-600">{tagline}</p>}
           <Stars rating={rating ?? 0.1} reviewsLabel={label} />
-          <p className="mt-1.5 flex items-center gap-1 text-sm text-navy-700">
-            <MapPin className="size-4 shrink-0 text-primary-600" aria-hidden /> {location || "Address on profile"}
+          <p className="flex items-center gap-1 text-[11px] text-navy-600 md:text-xs">
+            <MapPin className="size-3.5 shrink-0 text-primary-600" aria-hidden /> {location || "Address on profile"}
           </p>
         </div>
       </Link>
-      <div className="mt-auto flex justify-end px-4 pb-4 pt-2">
-        <Link href={`/biz/${slug}`} className={buttonClasses("outlinePrimary", "sm", "h-9 max-w-full whitespace-nowrap px-3 text-xs md:px-4 md:text-sm")}>
+      <div className="mt-auto flex justify-end px-2.5 pb-2.5 pt-1 md:px-3 md:pb-3">
+        <Link href={`/biz/${slug}`} className={buttonClasses("outlinePrimary", "sm", "h-7 max-w-full gap-1 whitespace-nowrap px-2.5 text-[11px] md:h-8 md:px-3 md:text-xs")}>
           View Business
           <ArrowRight className="size-4" />
         </Link>

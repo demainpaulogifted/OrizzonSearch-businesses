@@ -162,47 +162,48 @@ export async function BusinessCard({ b }: { b: HomeBusiness }) {
     }
   }
   return (
-    <Card className="group flex h-full flex-col overflow-hidden rounded-2xl shadow-sm transition-shadow hover:shadow-lg">
+    <Card className="group flex h-full flex-col overflow-hidden rounded-xl shadow-[0_1px_2px_rgba(11,31,58,0.06),0_10px_28px_-14px_rgba(11,31,58,0.22)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_2px_4px_rgba(11,31,58,0.08),0_16px_36px_-16px_rgba(124,58,237,0.35)]">
       <Link href={`/biz/${b.slug}`} className="block">
-        <div className="relative aspect-[4/3]">
+        <div className="relative aspect-[12/5] overflow-hidden bg-soft">
           {b.photo ? (
-            <Image src={b.photo} alt={b.name} fill sizes="(max-width:768px) 50vw, 25vw" className="object-cover" />
+            <Image src={b.photo} alt={b.name} fill sizes="(max-width:768px) 48vw, 25vw" className="object-cover transition-transform duration-300 group-hover:scale-[1.04]" />
           ) : (
             <div className="h-full bg-gradient-to-br from-primary-50 via-soft to-brand-50" />
           )}
           {(b.topRated || verified) && (
-            <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-primary-600 px-3 py-1 text-xs font-bold text-white shadow">
-              Top Rated <Star className="size-3.5 fill-accent-400 text-accent-400" aria-hidden />
+            <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-primary-600 px-2 py-0.5 text-[10px] font-bold text-white shadow-sm">
+              Top Rated <Star className="size-3 fill-accent-400 text-accent-400" aria-hidden />
             </span>
           )}
           {b.sample && (
-            <span className="absolute left-3 top-3 rounded bg-navy-950/50 px-1.5 py-0.5 text-[10px] font-medium text-white/90">Sample</span>
+            <span className="absolute left-2 top-2 rounded bg-navy-950/50 px-1.5 py-0.5 text-[9px] font-medium text-white/90">Sample</span>
           )}
         </div>
-        <div className="p-4 pb-2">
-          <h3 className="line-clamp-1 text-base font-extrabold text-navy-900 group-hover:text-brand-700 md:text-lg">{b.name}</h3>
+        <div className="space-y-1 p-2.5 pb-1.5 md:p-3 md:pb-2">
+          <h3 className="line-clamp-1 text-[13px] font-extrabold leading-snug text-navy-900 group-hover:text-brand-700 md:text-[15px]">{b.name}</h3>
           <Stars rating={rating} reviewsLabel={label} />
-          <p className="mt-1.5 flex items-center gap-1 text-sm text-navy-700">
-            <MapPin className="size-4 shrink-0 text-primary-600" aria-hidden /> {location || "Address on profile"}
+          <p className="flex items-center gap-1 text-[11px] text-navy-600 md:text-xs">
+            <MapPin className="size-3.5 shrink-0 text-primary-600" aria-hidden /> {location || "Address on profile"}
           </p>
         </div>
       </Link>
-      <div className="mt-auto flex justify-end px-4 pb-4 pt-2">
-        <Link href={`/biz/${b.slug}`} className={buttonClasses("outlinePrimary", "sm", "h-9 max-w-full whitespace-nowrap px-3 text-xs md:px-4 md:text-sm")}>
+      <div className="mt-auto flex justify-end px-2.5 pb-2.5 pt-1 md:px-3 md:pb-3">
+        <Link href={`/biz/${b.slug}`} className={buttonClasses("outlinePrimary", "sm", "h-7 gap-1 whitespace-nowrap px-2.5 text-[11px] md:h-8 md:px-3 md:text-xs")}>
           View Business
-          <ArrowRight className="size-4" />
+          <ArrowRight className="size-3.5" />
         </Link>
       </div>
     </Card>
   );
 }
+
 export function FeaturedBusinesses({ businesses }: { businesses: HomeBusiness[] }) {
   return (
     <section aria-labelledby="featured-heading" className="mt-6 md:mt-8">
       <SectionHeader title="Featured Businesses" icon={<FeaturedIcon />} action={<SeeAll href="/top-businesses" />} />
-      <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:gap-4 md:px-0">
+      <div className="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 md:mx-0 md:gap-4 md:px-0">
         {businesses.slice(0, 6).map((b) => (
-          <div key={b.slug} className="w-[82%] shrink-0 sm:w-[46%] md:w-[38%] lg:w-[23%]">
+          <div key={b.slug} className="w-[48%] shrink-0 sm:w-[38%] md:w-[30%] lg:w-[23%]">
             <BusinessCard b={b} />
           </div>
         ))}
@@ -211,8 +212,22 @@ export function FeaturedBusinesses({ businesses }: { businesses: HomeBusiness[] 
   );
 }
 export function GrowStrip() {
-  return null;
+  return (
+    <section className="mt-6 md:mt-8">
+      <div className="flex flex-col gap-3 rounded-xl border border-line bg-gradient-to-r from-primary-50 via-white to-brand-50 p-4 md:flex-row md:items-center md:justify-between md:p-5">
+        <div className="flex items-start gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-white shadow-sm"><Sprout className="size-5 text-green-600" aria-hidden /></span>
+          <div>
+            <p className="flex items-center gap-1.5 text-sm font-extrabold text-navy-900 md:text-base">Grow Your Business <Info className="size-3.5 text-navy-600" aria-hidden /></p>
+            <p className="mt-0.5 text-xs text-navy-600 md:text-sm">Get discovered by more customers across Nigeria and beyond.</p>
+          </div>
+        </div>
+        <ButtonLink href="/dashboard/businesses" size="sm" className="shrink-0 whitespace-nowrap">Add Your Business <ArrowRight className="size-4" /></ButtonLink>
+      </div>
+    </section>
+  );
 }
+
 export function PopularCategories({ categories }: { categories?: PopularCategoryCard[] }) {
   const cards = categories && categories.length > 0 ? categories : POPULAR_CATEGORY_CARDS;
   return (
@@ -221,12 +236,12 @@ export function PopularCategories({ categories }: { categories?: PopularCategory
         title="Popular Categories"
         icon={<LayoutGrid className="size-5 text-primary-600 md:size-6" aria-hidden />}
       />
-      <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:gap-4 md:px-0">
+      <div className="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 md:mx-0 md:gap-4 md:px-0">
         {cards.map((c) => (
           <Link
             key={c.slug}
             href={c.id ? `/search?categoryId=${c.id}` : `/search?q=${encodeURIComponent(c.name)}`}
-            className="group w-[28%] shrink-0 overflow-hidden rounded-xl border border-line bg-white transition-shadow hover:shadow-md sm:w-[22%] md:w-[18%] lg:w-[14%]"
+            className="group w-[23%] shrink-0 overflow-hidden rounded-xl border border-line bg-white transition-shadow hover:shadow-md sm:w-[22%] md:w-[18%] lg:w-[14%]"
           >
             <div className="relative h-20 md:h-28 bg-soft">
               <Image src={c.photo} alt={c.name} fill sizes="(max-width:768px) 30vw, 15vw" className="object-cover transition-transform group-hover:scale-105" />
@@ -246,7 +261,7 @@ export function MoreBusinesses({ businesses }: { businesses: HomeBusiness[] }) {
         icon={<TrendingUp className="size-5 text-primary-600 md:size-6" aria-hidden />}
         action={<SeeAll href="/search" />}
       />
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:gap-4 xl:grid-cols-4">
         {businesses.map((b) => (
           <BusinessCard key={b.slug} b={b} />
         ))}
