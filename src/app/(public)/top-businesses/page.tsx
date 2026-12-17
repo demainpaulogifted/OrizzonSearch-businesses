@@ -45,7 +45,7 @@ export default async function TopBusinessesPage() {
               location={loc ? [loc.city, loc.country_code].filter(Boolean).join(", ") : null}
               topRated={b.verification_status === "verified"}
               verified={b.verification_status === "verified"}
-            />            </Link>
+            />
           );
         })}
       </div>
