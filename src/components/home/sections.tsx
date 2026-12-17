@@ -1,7 +1,9 @@
 import { ArrowRight, Flame, LayoutGrid, MapPin, Search, Store, TrendingUp } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { Badge, ButtonLink, Card, buttonClasses, cn } from "@/components/ui";
+import { Badge, ButtonLink, Card, buttonClasses } from "@/components/ui";
+
+const cn = (...classes: (string | boolean | undefined | null)[]) => classes.filter(Boolean).join(" ");
 
 const SKYLINE_PHOTO = "/hero-skyline.jpg";
 const HERO_LOCATIONS = ["Lagos", "Abuja", "Port Harcourt", "Kano", "Ibadan"];
