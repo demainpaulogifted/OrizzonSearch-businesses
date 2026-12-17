@@ -146,7 +146,7 @@ export function Logo({ withTagline = false }: { withTagline?: boolean }) {
       </span>
       {withTagline && (
         <span className="ml-3 hidden border-l border-line pl-3 text-xs text-navy-600 xl:block">
-          Find â€¢ Discover â€¢ Connect
+          Find • Discover • Connect
         </span>
       )}
     </Link>

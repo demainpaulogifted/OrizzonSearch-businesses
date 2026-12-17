@@ -1,4 +1,4 @@
-﻿import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/admin/actions";
 import { suspendSubscription, reactivateSubscription, cancelSubscription } from "@/lib/subscriptions/admin-actions";
 
@@ -91,7 +91,7 @@ export default async function AdminSubscriptionsPage() {
                 <td className="p-4 text-sm tabular-nums">{sub.currency_code} {Number(sub.amount_paid || 0).toLocaleString()}</td>
                 <td className="p-4 text-xs">{sub.payment_status}</td>
                 <td className="p-4 text-xs font-semibold">{sub.status}</td>
-                <td className="p-4 text-xs">{sub.created_at ? new Date(sub.created_at).toLocaleDateString() : "â€”"}</td>
+                <td className="p-4 text-xs">{sub.created_at ? new Date(sub.created_at).toLocaleDateString() : "—"}</td>
                 <td className="p-4 text-xs">{sub.expires_at ? new Date(sub.expires_at).toLocaleDateString() : "No fixed expiry"}</td>
                 <td className="p-3">
                   <div className="flex min-w-[230px] flex-col gap-2">

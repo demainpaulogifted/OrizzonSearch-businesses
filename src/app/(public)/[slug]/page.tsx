@@ -152,14 +152,14 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
     { name: "Home", path: "/" },
     { name: "Categories", path: "/categories" },
     ...((b.category as any) ? [{ name: (b.category as any).name, path: `/categories#${(b.category as any).slug}` }] : []),
-    { name: b.name, path: `/biz/${b.slug}` },
+    { name: b.name, path: `/${b.slug}` },
   ]);
 
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(richLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }} />
-      <link rel="canonical" href={siteUrl(`/biz/${b.slug}`)} />
+      <link rel="canonical" href={siteUrl(`/${b.slug}`)} />
 
       <div className="border-b border-line bg-soft">
         <div className="mx-auto max-w-7xl px-4 py-3 text-xs text-navy-600 lg:px-6">
@@ -278,9 +278,9 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
           <section>
             <div className="mb-3 flex items-center justify-between">
               <h2 className="flex items-center gap-1 text-sm font-extrabold text-navy-900"><MessageSquare className="size-4 text-primary-600" /> Reviews ({reviewCount ?? reviewRows.length})</h2>
-              <ButtonLink href={user ? `#write-review` : `/login?next=/biz/${b.slug}`} variant="outlinePrimary" size="sm">Write a review</ButtonLink>
+              <ButtonLink href={user ? `#write-review` : `/login?next=/${b.slug}`} variant="outlinePrimary" size="sm">Write a review</ButtonLink>
             </div>
-            {user ? <div className="mb-4"><ReviewForm businessId={b.id} /></div> : <p className="mb-4 rounded-lg bg-soft p-3 text-xs text-navy-600">Please <a href={`/login?next=/biz/${b.slug}`} className="font-semibold text-primary-700">sign in</a> to write a review.</p>}
+            {user ? <div className="mb-4"><ReviewForm businessId={b.id} /></div> : <p className="mb-4 rounded-lg bg-soft p-3 text-xs text-navy-600">Please <a href={`/login?next=/${b.slug}`} className="font-semibold text-primary-700">sign in</a> to write a review.</p>}
             {reviewRows.length === 0 ? (
               <p className="rounded-lg bg-soft p-4 text-sm text-navy-600">No reviews yet. Be the first.</p>
             ) : (

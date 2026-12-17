@@ -1,4 +1,4 @@
-﻿import { createClient } from '@/lib/supabase/server';
+import { createClient } from '@/lib/supabase/server';
 
 export default async function PaymentSettingsPage() {
   const supabase = await createClient();
@@ -32,8 +32,8 @@ export default async function PaymentSettingsPage() {
                     <div>
                       <p className="font-medium text-navy-900 capitalize">{provider}</p>
                       <p className="text-xs text-navy-600">
-                        {gateway?.is_enabled ? 'Ã¢Å“â€œ Enabled' : 'Ã¢Å“â€” Disabled'} |
-                        Credentials: {hasCredentials ? 'Ã¢Å“â€œ Configured' : 'Ã¢Å“â€” Missing'}
+                        {gateway?.is_enabled ? 'Ã¢Å““ Enabled' : 'Ã¢Å“— Disabled'} |
+                        Credentials: {hasCredentials ? 'Ã¢Å““ Configured' : 'Ã¢Å“— Missing'}
                       </p>
                     </div>
                     <div className="flex gap-2">

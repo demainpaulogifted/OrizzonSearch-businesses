@@ -10,7 +10,7 @@ export function richBusinessJsonLd(i: {
   latitude: number | null; longitude: number | null; categoryName: string | null;
   keywords: string[]; sameAs: string[]; rating: number; reviewCount: number; reviews: Review[]; hours: Hours[];
 }) {
-  const url = siteUrl(`/biz/${i.slug}`);
+  const url = siteUrl(`/${i.slug}`);
   const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const node: Record<string, unknown> = {
     "@context": "https://schema.org",

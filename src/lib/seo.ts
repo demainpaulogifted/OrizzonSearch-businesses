@@ -16,19 +16,19 @@ export function businessMetadata(b: {
   categoryName?: string | null;
   verified?: boolean;
 }): Metadata {
-  const title = `${b.name}${b.verified ? " âœ“" : ""} â€” OrizzonSearch Business`;
+  const title = `${b.name}${b.verified ? " ✓" : ""} — OrizzonSearch Business`;
   const description =
     b.metaDescription ||
     b.tagline ||
-    `${b.name} on OrizzonSearch Business${b.categoryName ? ` â€” ${b.categoryName}` : ""}. Reviews, hours, contact and directions.`;
+    `${b.name} on OrizzonSearch Business${b.categoryName ? ` — ${b.categoryName}` : ""}. Reviews, hours, contact and directions.`;
   const image = b.coverImageUrl || b.logoUrl;
   return {
     title,
     description,
-    alternates: { canonical: `/biz/${b.slug}` },
+    alternates: { canonical: `/${b.slug}` },
     openGraph: {
       type: "website",
-      url: siteUrl(`/biz/${b.slug}`),
+      url: siteUrl(`/${b.slug}`),
       title,
       description,
       images: image ? [{ url: image, width: 1200, height: 630 }] : undefined,
@@ -73,7 +73,7 @@ export function localBusinessJsonLd(b: {
     "@context": "https://schema.org",
     "@type": "LocalBusiness",
     name: b.name,
-    url: siteUrl(`/biz/${b.slug}`),
+    url: siteUrl(`/${b.slug}`),
     description: b.description ?? b.tagline ?? "",
     image: [b.coverImageUrl, b.logoUrl].filter(Boolean),
     telephone: b.phone,
@@ -110,7 +110,7 @@ export function placeJsonLd(p: { slug: string; name: string }, items: { name: st
     "@type": "CollectionPage",
     name: `Discover Businesses in ${p.name}`,
     url: siteUrl(`/discover/${p.slug}`),
-    mainEntity: { "@type": "ItemList", itemListElement: items.map((b, i) => ({ "@type": "ListItem", position: i + 1, url: siteUrl(`/biz/${b.slug}`), name: b.name })) },
+    mainEntity: { "@type": "ItemList", itemListElement: items.map((b, i) => ({ "@type": "ListItem", position: i + 1, url: siteUrl(`/${b.slug}`), name: b.name })) },
   };
 }
 export function faqJsonLd(items: { q: string; a: string }[]) {

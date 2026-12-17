@@ -62,7 +62,7 @@ export default function LeafletMap({ points, focus, onSelect, className }: {
           eventHandlers={{ click: () => onSelect?.(p.slug) }}
         >
           <Popup>
-            <a href={`/biz/${p.slug}`} className="font-semibold text-primary-700">{p.name}</a>
+            <a href={`/${p.slug}`} className="font-semibold text-primary-700">{p.name}</a>
           </Popup>
         </Marker>
       ))}

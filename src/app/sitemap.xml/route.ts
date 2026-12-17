@@ -35,7 +35,7 @@ export async function GET() {
   const actualLocations = new Map<string, { name: string; kind: "city" | "state" }>();
 
   for (const business of businesses) {
-    add(`/biz/${business.slug}`, business.updated_at ?? null);
+    add(`/${business.slug}`, business.updated_at ?? null);
     const loc = locOf(business);
     if (!loc) continue;
 

@@ -35,7 +35,7 @@ export default async function ManageBusinessPage({ params }: { params: Promise<{
 
       <Card className="p-6">
         <h1 className="text-xl font-extrabold text-navy-900">{b.name}</h1>
-        <p className="text-sm text-navy-600">orizzonsearch.com/biz/{b.slug}</p>
+        <p className="text-sm text-navy-600">orizzonsearch.com/{b.slug}</p>
         <div className="mt-3 flex flex-wrap gap-1.5">
           <Badge tone={b.moderation_status === "approved" ? "success" : "accent"}>
             {b.moderation_status.replaceAll("_", " ")}

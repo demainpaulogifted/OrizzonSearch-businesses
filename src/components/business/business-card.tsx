@@ -24,7 +24,7 @@ export function BusinessCard({
   const label = reviewsLabel ?? (reviews != null ? compactCount(reviews) : "0");
   return (
     <Card className="group flex h-[240px] flex-col overflow-hidden rounded-xl shadow-[0_1px_2px_rgba(11,31,58,0.06),0_10px_28px_-14px_rgba(11,31,58,0.22)] transition-all duration-200 hover:-translate-y-0.5 md:h-[280px]">
-      <Link href={`/biz/${slug}`} className="relative block min-h-0 flex-[2] overflow-hidden bg-soft">
+      <Link href={`/${slug}`} className="relative block min-h-0 flex-[2] overflow-hidden bg-soft">
         {photo ? (
           <Image src={photo} alt={name} fill sizes="(max-width:768px) 48vw, 25vw" className="object-cover object-[center_30%] transition-transform duration-300 group-hover:scale-[1.04]" />
         ) : (
@@ -54,7 +54,7 @@ export function BusinessCard({
           </p>
         </div>
         <div className="mt-auto flex justify-end pb-1 md:pb-1.5">
-          <Link href={`/biz/${slug}`} className={buttonClasses("outlinePrimary", "sm", "h-6 max-w-full gap-1 whitespace-nowrap px-2.5 text-[11px] md:h-7 md:px-3 md:text-xs")}>
+          <Link href={`/${slug}`} className={buttonClasses("outlinePrimary", "sm", "h-6 max-w-full gap-1 whitespace-nowrap px-2.5 text-[11px] md:h-7 md:px-3 md:text-xs")}>
             View Business
             <ArrowRight className="size-3.5" />
           </Link>

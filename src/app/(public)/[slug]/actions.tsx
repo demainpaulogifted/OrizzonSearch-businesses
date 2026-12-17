@@ -44,7 +44,7 @@ export function ProfileActions({
   }
 
   function share() {
-    const url = `${location.origin}/biz/${slug}`;
+    const url = `${location.origin}/${slug}`;
     navigator.clipboard?.writeText(url);
     push("Link copied", "success");
   }

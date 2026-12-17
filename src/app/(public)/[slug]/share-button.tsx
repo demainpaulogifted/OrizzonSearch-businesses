@@ -5,7 +5,7 @@ export function ShareButton({ slug }: { slug: string }) {
   return (
     <button type="button" className={buttonClasses("outline", "sm")}
       onClick={() => {
-        const url = `${window.location.origin}/biz/${slug}`;
+        const url = `${window.location.origin}/${slug}`;
         if (navigator.share) { navigator.share({ url }).catch(() => navigator.clipboard?.writeText(url)); }
         else { navigator.clipboard?.writeText(url); }
       }}>

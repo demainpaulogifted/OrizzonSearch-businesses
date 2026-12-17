@@ -28,7 +28,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
   const title = cityTitle(city);
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd(`Businesses in ${title}`, businesses.map((b) => `/biz/${b.slug}`))) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd(`Businesses in ${title}`, businesses.map((b) => `/${b.slug}`))) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Cities", path: "/locations" }, { name: title, path: `/locations/${city}` }])) }} />
       <div className="mx-auto max-w-7xl px-4 py-8 lg:px-6">
         <SectionHeader title={`Businesses in ${title}`} subtitle={`${businesses.length} published & approved listing${businesses.length === 1 ? "" : "s"}`} icon={<MapPin className="size-5 text-primary-600 md:size-6" />} />

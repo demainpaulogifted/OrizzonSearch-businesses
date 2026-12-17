@@ -58,7 +58,7 @@ export function SearchClient({
           <div className="grid gap-3 md:grid-cols-[1fr_200px]">
             <input
               defaultValue={results.input.q ?? ""}
-              placeholder="Search business names, services, productsâ€¦"
+              placeholder="Search business names, services, products…"
               onKeyDown={(e) => {
                 if (e.key === "Enter") pushUpdate({ q: e.currentTarget.value });
               }}
@@ -126,7 +126,7 @@ export function SearchClient({
         </div>
 
         <div className={cn("grid grid-cols-1 gap-3 sm:grid-cols-2", view === "map" && "hidden lg:block")}>
-          {loading && <p className="text-center text-xs text-navy-600">Loadingâ€¦</p>}
+          {loading && <p className="text-center text-xs text-navy-600">Loading…</p>}
           {results.items.length === 0 && (
             <Card className="p-6 text-center">
               <p className="text-sm text-navy-600">No businesses match your search.</p>

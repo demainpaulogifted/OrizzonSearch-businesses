@@ -1,4 +1,4 @@
-﻿import { createClient } from '@/lib/supabase/server';
+import { createClient } from '@/lib/supabase/server';
 import Link from 'next/link';
 import { Building2 } from 'lucide-react';
 import { ApproveButton, RejectButton, SuspendButton } from './actions-client';
@@ -68,7 +68,7 @@ export default async function AdminBusinessesPage() {
                       <div>
                         <p className="font-semibold text-navy-900">{business.name}</p>
                         <p className="text-xs text-navy-500">{business.slug}</p>
-                        <Link href={`/biz/${business.slug}`} target="_blank" className="mt-1 inline-block text-xs font-semibold text-primary-600 hover:underline">
+                        <Link href={`/${business.slug}`} target="_blank" className="mt-1 inline-block text-xs font-semibold text-primary-600 hover:underline">
                           Preview business profile
                         </Link>
                       </div>

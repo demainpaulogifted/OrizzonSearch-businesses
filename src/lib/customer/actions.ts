@@ -78,7 +78,7 @@ export async function submitReview(_prev: ActionState, formData: FormData): Prom
   });
   if (error) return { ok: false, message: null, error: error.message };
   const { data: bizRow } = await supabase.from("businesses").select("slug").eq("id", parsed.data.businessId).maybeSingle();
-  revalidatePath(bizRow ? `/biz/${bizRow.slug}` : "/biz");
+  revalidatePath(bizRow ? `/${bizRow.slug}` : "/biz");
   return { ok: true, message: "Thanks! Your review is now live.", error: null };
 }
 

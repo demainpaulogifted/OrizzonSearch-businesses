@@ -98,8 +98,8 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
           {(e.host_location as any) && (
             <div className="mt-4 border-t border-line pt-3">
               <p className="mb-1 text-xs font-bold uppercase text-navy-600">Hosted by</p>
-              <Link href={`/biz/${(e.host_business as any)?.slug}`} className="text-sm font-semibold text-primary-700">
-                {(e.host_business as any)?.name} â€” {(e.host_location as any).city}
+              <Link href={`/${(e.host_business as any)?.slug}`} className="text-sm font-semibold text-primary-700">
+                {(e.host_business as any)?.name} — {(e.host_location as any).city}
               </Link>
             </div>
           )}

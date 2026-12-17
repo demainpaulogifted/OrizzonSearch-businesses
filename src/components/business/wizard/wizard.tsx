@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState, useTransition } from "react";
 import { CheckCircle2, CreditCard, MapPin, Search, Sparkles, X } from "lucide-react";
@@ -570,7 +570,7 @@ function Step1({
 
       <Field label="Public URL preview" htmlFor="slug">
         <div className="flex items-center rounded-lg border border-line bg-white px-3 text-sm">
-          <span className="shrink-0 text-navy-600">orizzonsearch.com/biz/</span>
+          <span className="shrink-0 text-navy-600">orizzonsearch.com/</span>
           <Input
             id="slug"
             required

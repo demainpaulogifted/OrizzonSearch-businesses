@@ -46,7 +46,7 @@ export function AdSlot({ ads, placement, pageType }: AdSlotProps) {
               {ad.description && <p className="text-sm text-navy-600 mt-1">{ad.description}</p>}
               {ad.ctaText && (
                 <span className="inline-block mt-2 text-sm font-semibold text-brand-600">
-                  {ad.ctaText} â†’
+                  {ad.ctaText} 
                 </span>
               )}
             </div>

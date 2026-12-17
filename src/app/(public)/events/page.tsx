@@ -34,7 +34,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
         <p className="text-xs text-navy-600">{new Date(event.starts_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</p>
         <p className="flex items-center gap-1 text-xs text-navy-600"><MapPin className="size-3" /> {[event.venue_name,event.city,event.state_region,event.country_code].filter(Boolean).join(", ")}</p>
         {event.description && <p className="line-clamp-2 text-sm text-navy-700">{event.description}</p>}
-        <Link href={`/event/${event.slug}`} className="inline-flex text-sm font-bold text-primary-700">View event â†’</Link>
+        <Link href={`/event/${event.slug}`} className="inline-flex text-sm font-bold text-primary-700">View event </Link>
       </div></Card>)}</div>
     {!events?.length && !error && <Card className="p-10 text-center text-sm text-navy-600">No approved upcoming events match this search.</Card>}
   </div>;

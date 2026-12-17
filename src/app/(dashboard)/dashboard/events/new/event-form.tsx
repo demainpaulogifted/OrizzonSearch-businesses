@@ -21,7 +21,7 @@ export function EventForm({ categories, locations, businesses }: { categories: a
     <Card className="space-y-4 p-5"><h2 className="text-sm font-extrabold text-navy-900">Event details</h2>
       <Field label="Event name" htmlFor="name"><Input id="name" name="name" required maxLength={140} placeholder="Abuja Business Summit" /></Field>
       <div className="grid gap-3 md:grid-cols-2"><Field label="Category" htmlFor="categoryId"><Select id="categoryId" name="categoryId" required><option value="">Select category</option>{categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
-        <Field label="Host business location" htmlFor="hostLocationId"><Select id="hostLocationId" name="hostLocationId" required><option value="">Select location</option>{locations.map(l => <option key={l.id} value={l.id}>{bizName(l.business_id)} â€” {l.name}</option>)}</Select></Field></div>
+        <Field label="Host business location" htmlFor="hostLocationId"><Select id="hostLocationId" name="hostLocationId" required><option value="">Select location</option>{locations.map(l => <option key={l.id} value={l.id}>{bizName(l.business_id)} — {l.name}</option>)}</Select></Field></div>
       <Field label="Description" htmlFor="description"><Textarea id="description" name="description" rows={5} maxLength={3000} /></Field>
     </Card>
     <Card className="space-y-4 p-5"><h2 className="text-sm font-extrabold text-navy-900">Schedule</h2><div className="grid gap-3 md:grid-cols-2">

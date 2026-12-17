@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { LocationActions } from "./location-actions";
 
@@ -76,7 +76,7 @@ export default async function AdminListingsPage() {
                     <p className="text-sm font-bold text-navy-900">{business?.name || "Business"}</p>
                     <p className="mt-1 text-xs text-navy-600">{location.name}</p>
                     {business?.slug && (
-                      <a href={`/biz/${business.slug}`} target="_blank"
+                      <a href={`/${business.slug}`} target="_blank"
                         className="mt-1 inline-block text-xs font-semibold text-primary-700 hover:underline">
                         Preview profile
                       </a>

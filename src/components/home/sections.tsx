@@ -56,7 +56,7 @@ export function Hero() {
             </span>
           </h1>
           <p className="mt-3 hidden max-w-xl text-lg text-white/90 md:block">
-            Find the best businesses, services and brands near you ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â anytime, anywhere.
+            Find the best businesses, services and brands near you ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢Å¡Ã‚Â¬ÃƒÂ¢Ã¢Â¬Ã‚Â anytime, anywhere.
           </p>
           <form action="/search" method="get" role="search" aria-label="Business search" className="mt-5 flex max-w-2xl items-center gap-1 rounded-full bg-white p-1.5 shadow-xl md:mt-7">
             <Search className="ml-3 size-5 shrink-0 text-navy-600" aria-hidden />
@@ -164,7 +164,7 @@ export async function BusinessCard({ b }: { b: HomeBusiness }) {
   }
   return (
     <Card className="group flex h-[240px] flex-col overflow-hidden rounded-xl shadow-[0_1px_2px_rgba(11,31,58,0.06),0_10px_28px_-14px_rgba(11,31,58,0.22)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_2px_4px_rgba(11,31,58,0.08),0_16px_36px_-16px_rgba(124,58,237,0.35)] md:h-[280px]">
-      <Link href={`/biz/${b.slug}`} className="relative block min-h-0 flex-[2] overflow-hidden bg-soft">
+      <Link href={`/${b.slug}`} className="relative block min-h-0 flex-[2] overflow-hidden bg-soft">
         {b.photo ? (
           <Image src={b.photo} alt={b.name} fill sizes="(max-width:768px) 48vw, 25vw" className="object-cover object-[center_30%] transition-transform duration-300 group-hover:scale-[1.04]" />
         ) : (
@@ -188,7 +188,7 @@ export async function BusinessCard({ b }: { b: HomeBusiness }) {
           </p>
         </div>
         <div className="mt-auto flex justify-end pb-1 md:pb-1.5">
-          <Link href={`/biz/${b.slug}`} className={buttonClasses("outlinePrimary", "sm", "h-6 gap-1 whitespace-nowrap px-2.5 text-[11px] md:h-7 md:px-3 md:text-xs")}>
+          <Link href={`/${b.slug}`} className={buttonClasses("outlinePrimary", "sm", "h-6 gap-1 whitespace-nowrap px-2.5 text-[11px] md:h-7 md:px-3 md:text-xs")}>
             View Business
             <ArrowRight className="size-3.5" />
           </Link>

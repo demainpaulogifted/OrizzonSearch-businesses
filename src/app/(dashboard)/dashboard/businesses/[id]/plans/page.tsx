@@ -31,7 +31,7 @@ export default async function PlansPage({ params, searchParams }: { params: Prom
     <div className="space-y-4">
       <Link href="/dashboard/businesses" className="inline-flex items-center gap-1 text-sm text-primary-700"><ArrowLeft className="size-4" /> All businesses</Link>
       {payment === "subscription-received" && <div role="status" className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">Flutterwave payment verified. Your plan is now active.</div>}
-      <div><h1 className="text-xl font-extrabold text-navy-900">{business.name} â€” Plans</h1>
+      <div><h1 className="text-xl font-extrabold text-navy-900">{business.name} — Plans</h1>
         <p className="text-sm text-navy-600">Plan prices and limits are set by OrizzonSearch administrators. Checkout is processed and verified by Flutterwave.</p></div>
       <Card className="p-5">
         <h2 className="mb-3 text-sm font-extrabold text-navy-900">Your business locations</h2>

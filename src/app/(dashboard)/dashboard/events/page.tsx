@@ -59,7 +59,7 @@ export default async function EventsPage() {
               </p>
               {e.moderation_status === "approved" && (
                 <Link href={`/event/${e.slug}`} className="mt-3 inline-flex text-xs font-semibold text-primary-700">
-                  View public page â†’
+                  View public page 
                 </Link>
               )}
             </Card>

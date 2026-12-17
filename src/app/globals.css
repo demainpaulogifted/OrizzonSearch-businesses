@@ -39,3 +39,8 @@ html{scrollbar-color:#c4b5fd #f6f8fc;scrollbar-width:thin}
 ::-webkit-scrollbar-track{background:#f6f8fc}
 ::-webkit-scrollbar-thumb{background:#c4b5fd;border-radius:8px;border:2px solid #f6f8fc}
 ::-webkit-scrollbar-thumb:hover{background:#7c3aed}
+
+/* MOBILE-GUARD */
+html,body{overflow-x:clip;max-width:100%}
+h1,h2,h3{text-wrap:balance}
+.no-scrollbar{-webkit-overflow-scrolling:touch}
