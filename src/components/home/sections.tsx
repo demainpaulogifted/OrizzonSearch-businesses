@@ -222,7 +222,7 @@ export function RightRail() {
       <Card className="bg-gradient-to-br from-brand-600 to-primary-600 p-5 text-white">
         <h3 className="mb-2 text-base font-extrabold">List Your Business</h3>
         <p className="mb-3 text-sm opacity-90">Reach thousands of local customers</p>
-        <ButtonLink href="/dashboard/businesses" variant="white" size="sm" className="w-full">
+        <ButtonLink href="/dashboard/businesses" variant="outline" className="w-full bg-white text-brand-700 hover:bg-white/90 border-0" size="sm" className="w-full">
           Get Started Free <ArrowRight className="size-4" />
         </ButtonLink>
       </Card>
