@@ -1,5 +1,6 @@
-"use client";
+﻿"use client";
 import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { getSeen, markSeen, visitSeed, orderKey } from "@/lib/personalize";
 
@@ -21,9 +22,9 @@ function Card({ b, isNew }: { b: B; isNew: boolean }) {
   );
 }
 
-export function PersonalizedFeed({ businesses }: { businesses: B[] }) {
+export function PersonalizedFeed({ businesses, children }: { businesses: B[]; children?: ReactNode }) {
   const [featured, setFeatured] = useState<B[]>(businesses.slice(0, 6));
-  const [more, setMore] = useState<B[]>(businesses.slice(6, 12));
+  const [more, setMore] = useState<B[]>(businesses.slice(6, 46));
   const [newSet, setNewSet] = useState<Set<string>>(new Set());
   useEffect(() => {
     const seen = getSeen(); const seed = visitSeed();
@@ -33,7 +34,7 @@ export function PersonalizedFeed({ businesses }: { businesses: B[] }) {
     unseen.sort((a, b) => (ts(b) - ts(a)) || (orderKey(a.slug, seed) - orderKey(b.slug, seed)));
     seenB.sort((a, b) => orderKey(a.slug, seed) - orderKey(b.slug, seed));
     const combined = [...unseen, ...seenB];
-    const f = combined.slice(0, 6); const m = combined.slice(6, 12);
+    const f = combined.slice(0, 6); const m = combined.slice(6, 46);
     setFeatured(f); setMore(m);
     const ns = new Set<string>(); const now = Date.now();
     [...f, ...m].forEach((b) => { if (!seen.has(b.slug) && now - ts(b) < 14 * 86400000) ns.add(b.slug); });
@@ -43,9 +44,10 @@ export function PersonalizedFeed({ businesses }: { businesses: B[] }) {
   return (
     <>
       <section className="pt-8">
-        <h2 className="mb-3 text-lg font-extrabold text-navy-900">Fresh for you</h2>
+        <h2 className="mb-3 text-lg font-extrabold text-navy-900">Featured Business</h2>
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3">{featured.map((b) => <Card key={b.slug} b={b} isNew={newSet.has(b.slug)} />)}</div>
       </section>
+      {children}
       <section className="mt-8">
         <h2 className="mb-3 text-lg font-extrabold text-navy-900">More to explore</h2>
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3">{more.map((b) => <Card key={b.slug} b={b} isNew={newSet.has(b.slug)} />)}</div>

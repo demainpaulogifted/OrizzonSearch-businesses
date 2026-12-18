@@ -79,8 +79,9 @@ export default async function HomePage() {
       )}
       <div className="mx-auto grid max-w-7xl gap-8 px-4 lg:grid-cols-[minmax(0,1fr)_300px] lg:px-6">
         <div className="min-w-0">
-          <PersonalizedFeed businesses={more} />
-          <PopularCategories categories={categories} />
+          <PersonalizedFeed businesses={more}>
+            <PopularCategories categories={categories} />
+          </PersonalizedFeed>
         </div>
         <aside className="hidden pt-8 lg:block" aria-label="Promotions and quick links">
           <RightRail />
