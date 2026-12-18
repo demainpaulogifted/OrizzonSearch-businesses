@@ -16,6 +16,7 @@ import { BusinessGallery } from "@/components/gallery/business-gallery";
 import { richBusinessJsonLd, breadcrumbJsonLd } from "@/lib/seo-rich";
 import { ProfileActions } from "./actions";
 import { ShareButton } from "./share-button";
+import { MarkSeen } from "@/components/mark-seen";
 import { ReviewForm } from "./review-form";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -160,6 +161,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(richLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }} />
       <link rel="canonical" href={siteUrl(`/${b.slug}`)} />
+      <MarkSeen slug={b.slug} />
 
       <div className="border-b border-line bg-soft">
         <div className="mx-auto max-w-7xl px-4 py-3 text-xs text-navy-600 lg:px-6">
