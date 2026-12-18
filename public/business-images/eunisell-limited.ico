@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Eunisell Chemicals</title>
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-B5BGWVQJMG"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+    gtag('js', new Date());
+    // Pageviews are sent manually on route change (see src/hooks/use-location-change.ts),
+    // so the automatic pageview here is disabled to avoid double-counting.
+    gtag('config', 'G-B5BGWVQJMG', { send_page_view: false });
+  </script>
+  <script type="module" crossorigin src="/assets/index-Co-8_Gam.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-Cl0r4qSy.css">
+</head>
+
+<body>
+  <div id="root"></div>
+</body>
+
+</html>

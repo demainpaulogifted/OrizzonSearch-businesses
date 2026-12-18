@@ -43,7 +43,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
   const { data: published } = await supabase
     .from("businesses")
     .select(`
-      id, owner_id, name, slug, tagline, description, logo_url, cover_image_url, primary_phone, website, public_phones, public_emails, directory_source, directory_source_url, directory_data_status, claim_status,
+      id, owner_id, name, slug, tagline, description, logo_url, cover_image_url, primary_phone, website, public_phones, public_emails, directory_source, directory_source_url, directory_data_status, claim_status, services, industries, google_rating, google_review_count, google_maps_url, research_sources, research_notes, image_source_url, last_researched_at,
       verification_status, moderation_status, publication_status, meta_description,
       category:business_categories(id, name, slug),
       primary_location:business_locations!inner(
@@ -69,7 +69,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
       const { data: full } = await supabase
         .from("businesses")
         .select(`
-          id, owner_id, name, slug, tagline, description, logo_url, cover_image_url, primary_phone, website, public_phones, public_emails, directory_source, directory_source_url, directory_data_status, claim_status,
+          id, owner_id, name, slug, tagline, description, logo_url, cover_image_url, primary_phone, website, public_phones, public_emails, directory_source, directory_source_url, directory_data_status, claim_status, services, industries, google_rating, google_review_count, google_maps_url, research_sources, research_notes, image_source_url, last_researched_at,
           verification_status, moderation_status, publication_status, meta_description,
           category:business_categories(id, name, slug),
           locations:business_locations(
@@ -209,6 +209,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
                 <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-navy-600">
                   {(b.category as any) && (<span className="rounded-full bg-primary-50 px-2.5 py-1 text-xs font-semibold text-primary-700">{(b.category as any).name}</span>)}
                   {reviewRows.length > 0 && <Stars rating={avgRating} reviewsLabel={String(reviewCount ?? reviewRows.length)} />}
+                  {b.google_rating && (<span className="flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700"><Star className="size-3.5" /> {Number(b.google_rating).toFixed(1)}{b.google_review_count ? ` (${b.google_review_count} Google reviews)` : ""}{b.google_maps_url && (<a href={b.google_maps_url} target="_blank" rel="noopener noreferrer" className="underline">Google</a>)}</span>)}
                   {loc && (<span className="flex items-center gap-1"><MapPin className="size-4 text-primary-600" aria-hidden />{[loc.city, loc.state_region, loc.country_code].filter(Boolean).join(", ")}</span>)}
                 </div>
               </div>
@@ -230,7 +231,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
             <div className="space-y-2 text-sm">
               {b.primary_phone && (<a href={`tel:${b.primary_phone}`} className="flex items-center gap-2 text-navy-700"><Phone className="size-4 text-primary-600" /> {b.primary_phone}</a>)}
               {Array.isArray(b.public_phones) && b.public_phones.filter((phone: string) => phone && phone !== b.primary_phone).map((phone: string) => (<a key={phone} href={`tel:${phone}`} className="flex items-center gap-2 text-navy-700"><Phone className="size-4 text-primary-600" /> {phone}</a>))}
-              {Array.isArray(b.public_emails) && b.public_emails.map((email: string) => (<a key={email} href={`mailto:${email}`} className="flex items-center gap-2 break-all text-navy-700"><span className="text-primary-600">âœ‰</span> {email}</a>))}
+              {Array.isArray(b.public_emails) && b.public_emails.map((email: string) => (<a key={email} href={`mailto:${email}`} className="flex items-center gap-2 break-all text-navy-700"><span className="text-primary-600">✉</span> {email}</a>))}
               {b.website && (<a href={b.website} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-navy-700"><Globe className="size-4 text-primary-600" /> {new URL(b.website).host}</a>)}
             </div>
             {b.directory_source && (<p className="mt-3 rounded-lg bg-soft p-3 text-xs leading-5 text-navy-600">Directory source: {b.directory_source}. This listing is unclaimed and not independently verified. Contact details may need reconfirmation. {b.directory_source_url && <a href={b.directory_source_url} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary-700 underline">View source</a>}</p>)}
@@ -266,6 +267,32 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
               </section>
             )}
 
+                      {Array.isArray(b.services) && b.services.length > 0 && (
+              <section className="mt-6">
+                <h2 className="mb-2 text-sm font-extrabold text-navy-900">Services &amp; Specialisations</h2>
+                <ul className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                  {b.services.map((s: string) => (<li key={s} className="flex items-start gap-2 text-sm text-navy-700"><span className="mt-1 size-1.5 shrink-0 rounded-full bg-primary-600" />{s}</li>))}
+                </ul>
+              </section>
+            )}
+
+            {Array.isArray(b.industries) && b.industries.length > 0 && (
+              <section className="mt-6">
+                <h2 className="mb-2 text-sm font-extrabold text-navy-900">Industries Served</h2>
+                <div className="flex flex-wrap gap-1.5">{b.industries.map((i: string) => (<span key={i} className="rounded-full bg-soft px-2.5 py-1 text-xs font-semibold text-navy-700">{i}</span>))}</div>
+              </section>
+            )}
+
+            {Array.isArray(b.research_sources) && b.research_sources.length > 0 && (
+              <section className="mt-6 rounded-xl border border-line bg-white p-4">
+                <h2 className="mb-2 text-sm font-extrabold text-navy-900">Verified Sources</h2>
+                <ul className="space-y-1 text-sm">
+                  {b.research_sources.map((s: any, i: number) => (<li key={i}><a href={s.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary-700 underline break-all">{s.label || s.url}</a></li>))}
+                </ul>
+                {b.last_researched_at && (<p className="mt-2 text-xs text-navy-500">Last researched: {new Date(b.last_researched_at).toLocaleDateString()}</p>)}
+                {b.research_notes && (<p className="mt-2 rounded-lg bg-soft p-3 text-xs leading-5 text-navy-600">{b.research_notes}</p>)}
+              </section>
+            )}
           {(products ?? []).length > 0 && (
             <section>
               <h2 className="mb-3 text-sm font-extrabold text-navy-900">Products &amp; Services</h2>
@@ -316,7 +343,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
             <div className="space-y-2 text-sm">
               {b.primary_phone && (<a href={`tel:${b.primary_phone}`} className="flex items-center gap-2 text-navy-700 hover:text-brand-700"><Phone className="size-4 text-primary-600" /> {b.primary_phone}</a>)}
               {Array.isArray(b.public_phones) && b.public_phones.filter((phone: string) => phone && phone !== b.primary_phone).map((phone: string) => (<a key={phone} href={`tel:${phone}`} className="flex items-center gap-2 text-navy-700 hover:text-brand-700"><Phone className="size-4 text-primary-600" /> {phone}</a>))}
-              {Array.isArray(b.public_emails) && b.public_emails.map((email: string) => (<a key={email} href={`mailto:${email}`} className="flex items-center gap-2 break-all text-navy-700 hover:text-brand-700"><span className="text-primary-600">âœ‰</span> {email}</a>))}
+              {Array.isArray(b.public_emails) && b.public_emails.map((email: string) => (<a key={email} href={`mailto:${email}`} className="flex items-center gap-2 break-all text-navy-700 hover:text-brand-700"><span className="text-primary-600">✉</span> {email}</a>))}
               {b.website && (<a href={b.website} target="_blank" rel="noopener" className="flex items-center gap-2 text-navy-700 hover:text-brand-700"><Globe className="size-4 text-primary-600" /> {new URL(b.website).host}</a>)}
               {loc && (<p className="flex items-start gap-2 text-navy-700"><MapPin className="mt-0.5 size-4 shrink-0 text-primary-600" />{[loc.address_line1, loc.city, loc.state_region, loc.country_code].filter(Boolean).join(", ")}</p>)}
             </div>
