@@ -8,6 +8,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser } from "@/lib/auth/guards";
 import { uploadBusinessMedia } from "@/lib/storage";
 import { isValidSlug, slugify } from "@/lib/slug";
+import { normalizeUrl, normalizeWhatsAppUrl } from "@/lib/utils";
 import type { ActionState } from "@/lib/validation";
 import { randomUUID } from "node:crypto";
 import { getFlutterwaveConfig, initializeFlutterwavePayment, type FlutterwaveConfig } from "@/lib/payments/flutterwave";
@@ -16,7 +17,7 @@ const basicSchema = z.object({
   name: z.string().trim().min(2, "Business name is required.").max(120),
   categoryId: z.string().uuid("Select a category."),
   phone: z.string().trim().max(30).optional().or(z.literal("")),
-  website: z.string().trim().url("Enter a valid URL.").optional().or(z.literal("")),
+  website: z.string().trim().url("Enter a valid website URL, e.g. https://yourbusiness.com").optional().or(z.literal("")),
   description: z.string().trim().max(2000).optional().or(z.literal("")),
   tagline: z.string().trim().max(140).optional().or(z.literal("")),
   slug: z.string().refine(isValidSlug, "URL must be lowercase letters, numbers and hyphens."),
@@ -156,7 +157,7 @@ export async function saveDraft(_prev: ActionState, formData: FormData): Promise
 // Final submit: creates business + location + keywords/hours/social.
 // Media arrives as Storage references (uploaded by the browser), keeping this
 // server action's payload tiny so it never hits the server-action body limit.
-export async function submitBusiness(_prev: ActionState, formData: FormData): Promise<ActionState & { businessId?: string; locationId?: string; slug?: string; paymentUrl?: string }> {
+export async function submitBusiness(_prev: ActionState, formData: FormData): Promise<ActionState & { businessId?: string; locationId?: string; slug?: string; paymentUrl?: string; errorStep?: number }> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, message: null, error: "You must be signed in." };
 
@@ -167,13 +168,54 @@ export async function submitBusiness(_prev: ActionState, formData: FormData): Pr
     return { ok: false, message: null, error: "Invalid submission data. Please refresh and try again." };
   }
 
+  // Normalize user-typed links before validation: "myshop.com" -> "https://myshop.com",
+  // and WhatsApp phone numbers -> https://wa.me/<digits>.
+  if (parsed.step1 && typeof parsed.step1.website === "string") {
+    parsed.step1.website = normalizeUrl(parsed.step1.website);
+  }
+  if (parsed.step3) {
+    for (const key of ["facebook", "instagram", "twitter", "linkedin"] as const) {
+      const v = parsed.step3[key];
+      if (typeof v === "string") parsed.step3[key] = normalizeUrl(v);
+    }
+    if (typeof parsed.step3.whatsapp === "string") {
+      parsed.step3.whatsapp = normalizeWhatsAppUrl(parsed.step3.whatsapp);
+    }
+  }
+
   const step1 = basicSchema.safeParse(parsed.step1);
   const step2 = locationSchema.safeParse(parsed.step2);
   const step3 = seoSchema.safeParse(parsed.step3);
   if (!step1.success || !step2.success || !step3.success) {
-    const msg = [step1.error?.issues[0]?.message, step2.error?.issues[0]?.message, step3.error?.issues[0]?.message]
-      .filter(Boolean).join("; ");
-    return { ok: false, message: null, error: msg || "Please review the form." };
+    const labels: Record<string, string> = {
+      name: "Business name", categoryId: "Category", phone: "Phone", website: "Website",
+      description: "Description", tagline: "Tagline", slug: "Public URL",
+      locationName: "Location name", countryCode: "Country", stateRegion: "State / region",
+      city: "City", addressLine1: "Street address", postalCode: "Postal code",
+      latitude: "Latitude", longitude: "Longitude",
+      keywords: "Keywords", metaDescription: "Meta description",
+      facebook: "Facebook URL", instagram: "Instagram URL", twitter: "X / Twitter URL",
+      linkedin: "LinkedIn URL", whatsapp: "WhatsApp",
+    };
+    const problems: { step: number; msg: string }[] = [];
+    if (!step1.success) {
+      const issue = step1.error.issues[0];
+      problems.push({ step: 1, msg: `${labels[String(issue?.path?.[0] ?? "")] ?? "Basic info"}: ${issue?.message ?? "Please review this field."}` });
+    }
+    if (!step2.success) {
+      const issue = step2.error.issues[0];
+      problems.push({ step: 2, msg: `${labels[String(issue?.path?.[0] ?? "")] ?? "Location"}: ${issue?.message ?? "Please review this field."}` });
+    }
+    if (!step3.success) {
+      const issue = step3.error.issues[0];
+      problems.push({ step: 3, msg: `${labels[String(issue?.path?.[0] ?? "")] ?? "SEO & social links"}: ${issue?.message ?? "Please review this field."}` });
+    }
+    return {
+      ok: false,
+      message: null,
+      error: problems.map((p) => p.msg).join(" ") || "Please review the form.",
+      errorStep: problems[0]?.step ?? 1,
+    };
   }
 
   const supabase = await createClient();

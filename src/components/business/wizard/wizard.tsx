@@ -8,7 +8,7 @@ import { checkSlugAvailability, submitBusiness, saveDraft, getListingFee } from 
 import type { ActionState } from "@/lib/validation";
 import { createClient } from "@/lib/supabase/client";
 import { isValidSlug, slugify } from "@/lib/slug";
-import { cn } from "@/lib/utils";
+import { cn, looksLikeUrl, normalizeUrl, normalizeWhatsAppUrl } from "@/lib/utils";
 
 const STEPS = [
   { n: 1, label: "Basic Info", icon: Sparkles },
@@ -315,12 +315,27 @@ export function SubmissionWizard({
         // Non-fatal: the submit payload below still carries everything.
       }
 
+      // Normalize links here too (mobile keyboards often skip blur): "myshop.com" -> "https://myshop.com".
+      const normalizedForm = {
+        ...form,
+        step1: { ...form.step1, website: normalizeUrl(form.step1.website) },
+        step3: {
+          ...form.step3,
+          facebook: normalizeUrl(form.step3.facebook),
+          instagram: normalizeUrl(form.step3.instagram),
+          twitter: normalizeUrl(form.step3.twitter),
+          linkedin: normalizeUrl(form.step3.linkedin),
+          whatsapp: normalizeWhatsAppUrl(form.step3.whatsapp),
+        },
+      };
+      setForm(normalizedForm);
+
       const fd = new FormData();
       fd.set("draftId", draftId);
       fd.set(
         "payload",
         JSON.stringify({
-          ...form,
+          ...normalizedForm,
           media: { profilePicture, banner, storefront },
           logoFile: profilePicture,
           bannerFile: banner,
@@ -333,7 +348,11 @@ export function SubmissionWizard({
         window.location.assign(r.paymentUrl);
         return;
       }
-      if (r.error) push(r.error, "error");
+      if (r.error) {
+        push(r.error, "error");
+        // Jump back to the step that contains the invalid field so it can be fixed.
+        if (r.errorStep && r.errorStep >= 1 && r.errorStep <= 3) setStep(r.errorStep);
+      }
       if (r.message && r.ok) push(r.message, "success");
     } catch (e) {
       const detail = e instanceof Error ? e.message : "Unexpected error while starting checkout.";
@@ -348,9 +367,10 @@ export function SubmissionWizard({
     }
   }
 
+  const websiteOk = !form.step1.website || looksLikeUrl(normalizeUrl(String(form.step1.website)));
   const nextDisabled =
     step === 1
-      ? !form.step1.name || !form.step1.slug || slugState.available === false || !mediaReady || uploadingCount > 0
+      ? !form.step1.name || !form.step1.slug || slugState.available === false || !mediaReady || uploadingCount > 0 || !websiteOk
       : step === 2
         ? !form.step2.locationName || !form.step2.city
         : false;
@@ -696,13 +716,22 @@ function Step1({
             onChange={(e) => set({ ...form, phone: e.target.value })}
           />
         </Field>
-        <Field label="Website (optional)" htmlFor="website">
+        <Field
+          label="Website (optional)"
+          htmlFor="website"
+          error={
+            form.website && !looksLikeUrl(normalizeUrl(String(form.website)))
+              ? "Enter a valid URL, e.g. https://yourbusiness.com"
+              : null
+          }
+        >
           <Input
             id="website"
             type="url"
             value={form.website}
             onChange={(e) => set({ ...form, website: e.target.value })}
-            placeholder="https://"
+            onBlur={(e) => set({ ...form, website: normalizeUrl(e.target.value) })}
+            placeholder="https://yourbusiness.com"
           />
         </Field>
       </div>
@@ -1106,7 +1135,13 @@ function Step3({
               type="url"
               value={form[s.k]}
               onChange={(e) => set({ ...form, [s.k]: e.target.value })}
-              placeholder="https://"
+              onBlur={(e) =>
+                set({
+                  ...form,
+                  [s.k]: s.k === "whatsapp" ? normalizeWhatsAppUrl(e.target.value) : normalizeUrl(e.target.value),
+                })
+              }
+              placeholder={s.k === "whatsapp" ? "https://wa.me/2348012345678 or +2348012345678" : "https://"}
             />
           </Field>
         ))}
