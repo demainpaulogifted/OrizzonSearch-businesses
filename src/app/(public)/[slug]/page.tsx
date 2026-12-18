@@ -43,7 +43,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
   const { data: published } = await supabase
     .from("businesses")
     .select(`
-      id, owner_id, name, slug, tagline, description, logo_url, cover_image_url, primary_phone, website, public_phones, public_emails, directory_source, directory_source_url, directory_data_status, claim_status, services, industries, google_rating, google_review_count, google_maps_url, research_sources, research_notes, image_source_url, last_researched_at,
+      id, owner_id, name, slug, tagline, description, logo_url, cover_image_url, primary_phone, website, public_phones, public_emails, directory_source, directory_source_url, directory_data_status, claim_status, services, industries, google_rating, google_review_count, google_maps_url, research_sources, research_notes, image_source_url, last_researched_at, gallery_urls,
       verification_status, moderation_status, publication_status, meta_description,
       category:business_categories(id, name, slug),
       primary_location:business_locations!inner(
@@ -69,7 +69,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
       const { data: full } = await supabase
         .from("businesses")
         .select(`
-          id, owner_id, name, slug, tagline, description, logo_url, cover_image_url, primary_phone, website, public_phones, public_emails, directory_source, directory_source_url, directory_data_status, claim_status, services, industries, google_rating, google_review_count, google_maps_url, research_sources, research_notes, image_source_url, last_researched_at,
+          id, owner_id, name, slug, tagline, description, logo_url, cover_image_url, primary_phone, website, public_phones, public_emails, directory_source, directory_source_url, directory_data_status, claim_status, services, industries, google_rating, google_review_count, google_maps_url, research_sources, research_notes, image_source_url, last_researched_at, gallery_urls,
           verification_status, moderation_status, publication_status, meta_description,
           category:business_categories(id, name, slug),
           locations:business_locations(
@@ -133,7 +133,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
     hours: hours.map((h: any) => ({ weekday: h.weekday, opensAt: h.opens_at, closesAt: h.closes_at, isClosed: h.is_closed })),
   });
 
-  const galleryImages = (media ?? []).map((m: any) => ({ src: m.public_url, alt: m.title ?? b.name, caption: m.caption }));
+  const galleryImages = [ ...(media ?? []).map((m: any) => ({ src: m.public_url, alt: m.title ?? b.name, caption: m.caption })), ...(((b.gallery_urls ?? []) as string[]).map((u: string) => ({ src: u, alt: b.name, caption: null as string | null }))) ];
   const reviewRows = (reviews ?? []) as { id: string; rating: number; title: string | null; body: string; created_at: string; author: { full_name: string | null }[] | null }[];
   const avgRating = reviewRows.length ? Math.round((reviewRows.reduce((a, r) => a + r.rating, 0) / reviewRows.length) * 10) / 10 : 0;
   const richLd = richBusinessJsonLd({
@@ -192,13 +192,13 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
               <div className="absolute inset-0 bg-gradient-to-br from-brand-600 via-primary-600 to-navy-900" aria-hidden />
             )}
             {b.logo_url && (
-              <div className="absolute -bottom-10 left-4 size-20 overflow-hidden rounded-xl border-4 border-white bg-white shadow-lg md:-bottom-12 md:size-24">
-                <img src={b.logo_url} alt={`${b.name} logo`} className="size-full object-cover" />
+              <div className="absolute bottom-4 left-4 size-24 overflow-hidden rounded-full border-4 border-white bg-white shadow-lg md:size-28">
+                <img src={b.logo_url} alt={`${b.name} logo`} className="size-full object-contain p-1.5" />
               </div>
             )}
           </div>
 
-          <div className={b.logo_url ? "pt-12 md:pt-14" : ""}>
+          <div className={b.logo_url ? "pt-4" : ""}>
             <div className="flex items-start justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2">
