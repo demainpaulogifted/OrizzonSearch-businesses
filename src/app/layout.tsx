@@ -54,7 +54,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
           <MobileBottomNav />
         </ToastProvider>
-      </body>
+      <script src="/shuffle.js" defer />
+    </body>
     </html>
   );
 }
