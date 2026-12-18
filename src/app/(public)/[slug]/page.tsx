@@ -43,7 +43,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
   const { data: published } = await supabase
     .from("businesses")
     .select(`
-      id, owner_id, name, slug, tagline, description, logo_url, cover_image_url, primary_phone, website, public_phones, public_emails, directory_source, directory_source_url, directory_data_status, claim_status, services, industries, google_rating, google_review_count, google_maps_url, research_sources, research_notes, image_source_url, last_researched_at, gallery_urls,
+      id, owner_id, name, slug, tagline, description, logo_url, cover_image_url, primary_phone, website, public_phones, public_emails, directory_source, directory_source_url, directory_data_status, claim_status, services, industries, google_rating, google_review_count, google_maps_url, research_sources, research_notes, image_source_url, last_researched_at, gallery_urls, gallery_urls,
       verification_status, moderation_status, publication_status, meta_description,
       category:business_categories(id, name, slug),
       primary_location:business_locations!inner(
@@ -69,7 +69,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
       const { data: full } = await supabase
         .from("businesses")
         .select(`
-          id, owner_id, name, slug, tagline, description, logo_url, cover_image_url, primary_phone, website, public_phones, public_emails, directory_source, directory_source_url, directory_data_status, claim_status, services, industries, google_rating, google_review_count, google_maps_url, research_sources, research_notes, image_source_url, last_researched_at, gallery_urls,
+          id, owner_id, name, slug, tagline, description, logo_url, cover_image_url, primary_phone, website, public_phones, public_emails, directory_source, directory_source_url, directory_data_status, claim_status, services, industries, google_rating, google_review_count, google_maps_url, research_sources, research_notes, image_source_url, last_researched_at, gallery_urls, gallery_urls,
           verification_status, moderation_status, publication_status, meta_description,
           category:business_categories(id, name, slug),
           locations:business_locations(
