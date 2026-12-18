@@ -43,7 +43,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
   const { data: published } = await supabase
     .from("businesses")
     .select(`
-      id, owner_id, name, slug, tagline, description, logo_url, cover_image_url, primary_phone, website,
+      id, owner_id, name, slug, tagline, description, logo_url, cover_image_url, primary_phone, website, public_phones, public_emails, directory_source, directory_source_url, directory_data_status, claim_status,
       verification_status, moderation_status, publication_status, meta_description,
       category:business_categories(id, name, slug),
       primary_location:business_locations!inner(
@@ -59,7 +59,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
     .eq("primary_location.moderation_status", "approved")
     .maybeSingle();
 
-  let b = published;
+  let b: any = published;
   let previewMode: "admin" | "owner" | null = null;
 
   if (!b && user) {
@@ -69,7 +69,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
       const { data: full } = await supabase
         .from("businesses")
         .select(`
-          id, owner_id, name, slug, tagline, description, logo_url, cover_image_url, primary_phone, website,
+          id, owner_id, name, slug, tagline, description, logo_url, cover_image_url, primary_phone, website, public_phones, public_emails, directory_source, directory_source_url, directory_data_status, claim_status,
           verification_status, moderation_status, publication_status, meta_description,
           category:business_categories(id, name, slug),
           locations:business_locations(
@@ -225,6 +225,16 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
             )}
           </div>
 
+          <section className="lg:hidden rounded-xl border border-line bg-white p-4">
+            <h2 className="mb-3 text-sm font-extrabold text-navy-900">Contact</h2>
+            <div className="space-y-2 text-sm">
+              {b.primary_phone && (<a href={`tel:${b.primary_phone}`} className="flex items-center gap-2 text-navy-700"><Phone className="size-4 text-primary-600" /> {b.primary_phone}</a>)}
+              {Array.isArray(b.public_phones) && b.public_phones.filter((phone: string) => phone && phone !== b.primary_phone).map((phone: string) => (<a key={phone} href={`tel:${phone}`} className="flex items-center gap-2 text-navy-700"><Phone className="size-4 text-primary-600" /> {phone}</a>))}
+              {Array.isArray(b.public_emails) && b.public_emails.map((email: string) => (<a key={email} href={`mailto:${email}`} className="flex items-center gap-2 break-all text-navy-700"><span className="text-primary-600">âœ‰</span> {email}</a>))}
+              {b.website && (<a href={b.website} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-navy-700"><Globe className="size-4 text-primary-600" /> {new URL(b.website).host}</a>)}
+            </div>
+            {b.directory_source && (<p className="mt-3 rounded-lg bg-soft p-3 text-xs leading-5 text-navy-600">Directory source: {b.directory_source}. This listing is unclaimed and not independently verified. Contact details may need reconfirmation. {b.directory_source_url && <a href={b.directory_source_url} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary-700 underline">View source</a>}</p>)}
+          </section>
           {galleryImages.length > 0 && (
             <section>
               <h2 className="mb-3 text-sm font-extrabold text-navy-900">Photos</h2>
@@ -305,9 +315,17 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
             <p className="mb-3 text-sm font-extrabold text-navy-900">Contact</p>
             <div className="space-y-2 text-sm">
               {b.primary_phone && (<a href={`tel:${b.primary_phone}`} className="flex items-center gap-2 text-navy-700 hover:text-brand-700"><Phone className="size-4 text-primary-600" /> {b.primary_phone}</a>)}
+              {Array.isArray(b.public_phones) && b.public_phones.filter((phone: string) => phone && phone !== b.primary_phone).map((phone: string) => (<a key={phone} href={`tel:${phone}`} className="flex items-center gap-2 text-navy-700 hover:text-brand-700"><Phone className="size-4 text-primary-600" /> {phone}</a>))}
+              {Array.isArray(b.public_emails) && b.public_emails.map((email: string) => (<a key={email} href={`mailto:${email}`} className="flex items-center gap-2 break-all text-navy-700 hover:text-brand-700"><span className="text-primary-600">âœ‰</span> {email}</a>))}
               {b.website && (<a href={b.website} target="_blank" rel="noopener" className="flex items-center gap-2 text-navy-700 hover:text-brand-700"><Globe className="size-4 text-primary-600" /> {new URL(b.website).host}</a>)}
               {loc && (<p className="flex items-start gap-2 text-navy-700"><MapPin className="mt-0.5 size-4 shrink-0 text-primary-600" />{[loc.address_line1, loc.city, loc.state_region, loc.country_code].filter(Boolean).join(", ")}</p>)}
             </div>
+          {b.directory_source && (
+            <p className="mt-3 rounded-lg bg-soft p-3 text-xs leading-5 text-navy-600">
+              Directory source: {b.directory_source}. This listing is unclaimed and not independently verified. Contact details may need reconfirmation with the business.
+              {b.directory_source_url && <> <a href={b.directory_source_url} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary-700 underline">View source</a>.</>}
+            </p>
+          )}
             {social.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">
                 {social.map((s: any, i: number) => (<a key={i} href={s.url} target="_blank" rel="noopener" className="rounded-lg bg-soft px-2 py-1 text-xs font-semibold capitalize text-navy-700 hover:bg-primary-50 hover:text-primary-700">{s.platform}</a>))}
