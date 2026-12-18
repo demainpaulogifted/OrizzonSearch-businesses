@@ -1,4 +1,4 @@
-﻿$ErrorActionPreference = "Stop"
+$ErrorActionPreference = "Stop"
 $ProjectRef = "mzxoamlzvmbuieogowmh"
 $MigrationName = "20261218153000_import_30_free_petan_directory"
 $MigrationPath = "supabase/migrations/$MigrationName.sql"
@@ -160,7 +160,7 @@ $anchor = '            {social.length > 0 && ('
 if (-not $profile.Contains($anchor)) { throw "Expected source disclosure insertion point not found; stopping." }
 $profile = $profile.Replace($anchor, $disclosure + "`r`n" + $anchor)
 $profile = $profile.TrimEnd() + "`r`n"
-Set-Content -LiteralPath $ProfilePath -Value $profile -Encoding utf8
+[System.IO.File]::WriteAllText($ProfilePath, $profile, [System.Text.UTF8Encoding]::new($false))
 
 Write-Host "4/7 Checking patch and dependencies..." -ForegroundColor Yellow
 git diff --check; if ($LASTEXITCODE -ne 0) { throw "git diff --check failed. No database migration was applied." }
