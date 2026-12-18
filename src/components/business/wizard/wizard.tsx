@@ -367,7 +367,8 @@ export function SubmissionWizard({
     }
   }
 
-  const websiteOk = !form.step1.website || looksLikeUrl(normalizeUrl(String(form.step1.website)));
+  const normalizedWebsite = normalizeUrl(String(form.step1.website ?? ""));
+  const websiteOk = !normalizedWebsite || looksLikeUrl(normalizedWebsite);
   const nextDisabled =
     step === 1
       ? !form.step1.name || !form.step1.slug || slugState.available === false || !mediaReady || uploadingCount > 0 || !websiteOk
@@ -720,8 +721,8 @@ function Step1({
           label="Website (optional)"
           htmlFor="website"
           error={
-            form.website && !looksLikeUrl(normalizeUrl(String(form.website)))
-              ? "Enter a valid URL, e.g. https://yourbusiness.com"
+            normalizeUrl(String(form.website ?? "")) && !looksLikeUrl(normalizeUrl(String(form.website ?? "")))
+              ? "Enter a valid URL, e.g. https://yourbusiness.com (or leave it empty)"
               : null
           }
         >
