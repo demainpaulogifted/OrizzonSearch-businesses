@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle2, CreditCard, MapPin, Search, Sparkles, X } from "lucide-react";
 import { Button, Card, Field, Input, Select, Spinner, Textarea } from "@/components/ui";
 import { useToast } from "@/components/toast";
 import { checkSlugAvailability, submitBusiness, saveDraft, getListingFee } from "@/lib/business/actions";
 import type { ActionState } from "@/lib/validation";
+import { createClient } from "@/lib/supabase/client";
 import { isValidSlug, slugify } from "@/lib/slug";
 import { cn } from "@/lib/utils";
 
@@ -29,10 +30,15 @@ function defaultHours(): HoursRow[] {
 }
 
 type Category = { id: string; name: string };
-type MediaItem = { file: File; dataUrl: string; kind: "image" | "video" };
+
+// Media is uploaded straight to Supabase Storage from the browser. The wizard only
+// keeps small references (path + public URL) so drafts and the submit server action
+// stay far below the Next.js server-action body limit (1 MB by default).
+type MediaItem = { name: string; type: string; kind: "image" | "video"; url: string; path: string };
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 25 * 1024 * 1024;
+const BUCKET = "business-media";
 
 function formatMoney(amount: number, currency: string) {
   try {
@@ -46,14 +52,21 @@ function formatMoney(amount: number, currency: string) {
   }
 }
 
-function readFileAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(r.result as string);
-    r.onerror = () => reject(new Error("Could not read file"));
-    r.readAsDataURL(file);
-  });
+function toMediaItem(v: unknown): MediaItem | null {
+  if (!v || typeof v !== "object") return null;
+  const m = v as Record<string, unknown>;
+  if (typeof m.url !== "string" || typeof m.path !== "string") return null;
+  const name = typeof m.name === "string" ? m.name : "media";
+  const type = typeof m.type === "string" ? m.type : "image/jpeg";
+  return { name, type, kind: type.startsWith("video/") ? "video" : "image", url: m.url, path: m.path };
 }
+
+function toMediaList(v: unknown): MediaItem[] {
+  if (!Array.isArray(v)) return [];
+  return v.map(toMediaItem).filter((m): m is MediaItem => m !== null);
+}
+
+type SaveStatus = "idle" | "saving" | "saved" | "error";
 
 export function SubmissionWizard({
   draftId,
@@ -66,16 +79,23 @@ export function SubmissionWizard({
 }) {
   const [step, setStep] = useState(1);
   const [state, setState] = useState<ActionState>({ ok: false, message: null, error: null });
-  const [saving, startSaving] = useTransition();
-  const [paying, startPaying] = useTransition();
+  const [paying, setPaying] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
+  const [uploadingCount, setUploadingCount] = useState(0);
   const [slugState, setSlugState] = useState<{ available: boolean | null; suggested?: string }>({ available: null });
-  const [profilePicture, setProfilePicture] = useState<MediaItem | null>(null);
-  const [banner, setBanner] = useState<MediaItem | null>(null);
-  const [storefront, setStorefront] = useState<MediaItem[]>([]);
+  const [profilePicture, setProfilePicture] = useState<MediaItem | null>(() => toMediaItem(initialPayload?.media?.profilePicture));
+  const [banner, setBanner] = useState<MediaItem | null>(() => toMediaItem(initialPayload?.media?.banner));
+  const [storefront, setStorefront] = useState<MediaItem[]>(() => toMediaList(initialPayload?.media?.storefront));
   const [fee, setFee] = useState<{ amount: number; currency: string } | null>(null);
   const [feeError, setFeeError] = useState<string | null>(null);
   const [feeLoading, setFeeLoading] = useState(false);
+  const [feeAttempt, setFeeAttempt] = useState(0);
   const { push } = useToast();
+
+  const lastSavedJson = useRef<string | null>(null);
+  const saveInFlight = useRef(false);
+  const saveErrorShown = useRef(false);
 
   const [form, setForm] = useState(() => ({
     step1: {
@@ -109,6 +129,15 @@ export function SubmissionWizard({
     hours: (initialPayload?.hours as HoursRow[] | undefined) ?? defaultHours(),
   }));
 
+  // Pin ?draft=<id> in the URL so refreshing or reopening this page resumes the SAME draft.
+  useEffect(() => {
+    const u = new URL(window.location.href);
+    if (u.searchParams.get("draft") !== draftId) {
+      u.searchParams.set("draft", draftId);
+      window.history.replaceState(null, "", u.toString());
+    }
+  }, [draftId]);
+
   useEffect(() => {
     if (form.step1.name && !form.step1.slug) {
       setForm((f) => ({ ...f, step1: { ...f.step1, slug: slugify(f.step1.name) } }));
@@ -123,30 +152,67 @@ export function SubmissionWizard({
     }
     setSlugState({ available: null });
     const t = setTimeout(async () => {
-      const r = await checkSlugAvailability(s);
-      setSlugState({ available: r.available, suggested: r.suggested });
+      try {
+        const r = await checkSlugAvailability(s);
+        setSlugState({ available: r.available, suggested: r.suggested });
+      } catch {
+        setSlugState({ available: null });
+      }
     }, 400);
     return () => clearTimeout(t);
   }, [form.step1.slug]);
 
+  // Small payload: form fields + uploaded media references (no base64 blobs).
+  const payloadJson = JSON.stringify({ ...form, media: { profilePicture, banner, storefront } });
+
+  // Debounced autosave with honest status + automatic retry on failure.
   useEffect(() => {
-    const t = setTimeout(() => {
-      startSaving(async () => {
+    if (payloadJson === lastSavedJson.current || saveInFlight.current) return;
+    const delay = saveStatus === "error" ? 4000 : 1200;
+    const t = setTimeout(async () => {
+      saveInFlight.current = true;
+      setSaveStatus("saving");
+      try {
         const fd = new FormData();
         fd.set("draftId", draftId);
-        fd.set(
-          "payload",
-          JSON.stringify({
-            ...form,
-            // media is large; auto-save form fields only
-          })
-        );
+        fd.set("payload", payloadJson);
         const r = await saveDraft({ ok: false, message: null, error: null }, fd);
-        if (r.ok) push("Draft saved", "success");
-      });
-    }, 1500);
+        if (r.ok) {
+          lastSavedJson.current = payloadJson;
+          saveErrorShown.current = false;
+          setLastSavedAt(new Date().toLocaleTimeString());
+          setSaveStatus("saved");
+        } else {
+          setSaveStatus("error");
+          if (!saveErrorShown.current) {
+            push(r.error || "Draft could not be saved.", "error");
+            saveErrorShown.current = true;
+          }
+        }
+      } catch {
+        setSaveStatus("error");
+        if (!saveErrorShown.current) {
+          push("Draft could not be saved. Check your connection.", "error");
+          saveErrorShown.current = true;
+        }
+      } finally {
+        saveInFlight.current = false;
+      }
+    }, delay);
     return () => clearTimeout(t);
-  }, [form, draftId, push]);
+  }, [payloadJson, draftId, push, saveStatus]);
+
+  // Warn before closing the tab while uploads or unsaved edits are pending.
+  useEffect(() => {
+    const handler = (e: BeforeUnloadEvent) => {
+      if (uploadingCount > 0 || payloadJson !== lastSavedJson.current) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [payloadJson, uploadingCount]);
 
   useEffect(() => {
     if (step !== 4) return;
@@ -155,77 +221,136 @@ export function SubmissionWizard({
       setFeeLoading(true);
       setFeeError(null);
       setFee(null);
-      const r = await getListingFee(form.step2.countryCode || "NG");
-      if (cancelled) return;
-      setFeeLoading(false);
-      if (!r.ok || r.amount == null || !r.currency) {
-        setFeeError(r.error || "Could not load listing fee.");
-        return;
+      try {
+        const r = await getListingFee(form.step2.countryCode || "NG");
+        if (cancelled) return;
+        setFeeLoading(false);
+        if (!r.ok || r.amount == null || !r.currency) {
+          setFeeError(r.error || "Could not load listing fee.");
+          return;
+        }
+        setFee({ amount: r.amount, currency: r.currency });
+      } catch {
+        if (cancelled) return;
+        setFeeLoading(false);
+        setFeeError("Could not load the listing fee. Check your connection and retry.");
       }
-      setFee({ amount: r.amount, currency: r.currency });
     })();
     return () => {
       cancelled = true;
     };
-  }, [step, form.step2.countryCode]);
+  }, [step, form.step2.countryCode, feeAttempt]);
 
   function set<K extends keyof typeof form>(k: K, v: (typeof form)[K]) {
     setForm((f) => ({ ...f, [k]: v }));
   }
 
+  // Uploads go browser -> Supabase Storage (RLS: first folder must be the user's id).
+  const uploadMedia = useCallback(
+    async (file: File): Promise<MediaItem> => {
+      setUploadingCount((c) => c + 1);
+      try {
+        const supabase = createClient();
+        const {
+          data: { user },
+          error: userError,
+        } = await supabase.auth.getUser();
+        if (userError || !user) throw new Error("Please sign in again before uploading media.");
+        const ext = file.name.split(".").pop()?.replace(/[^a-z0-9]/gi, "") || "bin";
+        const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 60);
+        const path = `${user.id}/drafts/${draftId}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}_${safe}.${ext}`;
+        const { error } = await supabase.storage.from(BUCKET).upload(path, file, {
+          contentType: file.type || "application/octet-stream",
+          cacheControl: "31536000",
+          upsert: false,
+        });
+        if (error) throw new Error(error.message);
+        const { data } = supabase.storage.from(BUCKET).getPublicUrl(path);
+        return {
+          name: file.name,
+          type: file.type,
+          kind: file.type.startsWith("video/") ? "video" : "image",
+          url: data.publicUrl,
+          path,
+        };
+      } finally {
+        setUploadingCount((c) => c - 1);
+      }
+    },
+    [draftId]
+  );
+
+  const mediaReady =
+    !!profilePicture && !!banner && storefront.length >= 3 && storefront.length <= 5;
+
   async function onPay() {
     setState({ ok: false, message: null, error: null });
-    if (!profilePicture || !banner || storefront.length < 3 || storefront.length > 5) {
+    if (uploadingCount > 0) {
+      setState({ ok: false, message: null, error: "Please wait for your media uploads to finish." });
+      return;
+    }
+    if (!mediaReady) {
       setState({
         ok: false,
         message: null,
-        error: "Add a profile picture, banner, and 3–5 storefront photos/videos before paying.",
+        error: "Add a profile picture, banner, and 3-5 storefront photos/videos before paying.",
       });
       setStep(1);
       return;
     }
-    startPaying(async () => {
+    setPaying(true);
+    try {
+      // Flush the draft first so nothing is lost even if checkout cannot start.
+      try {
+        const draftFd = new FormData();
+        draftFd.set("draftId", draftId);
+        draftFd.set("payload", payloadJson);
+        const saved = await saveDraft({ ok: false, message: null, error: null }, draftFd);
+        if (saved.ok) {
+          lastSavedJson.current = payloadJson;
+          setLastSavedAt(new Date().toLocaleTimeString());
+          setSaveStatus("saved");
+        }
+      } catch {
+        // Non-fatal: the submit payload below still carries everything.
+      }
+
       const fd = new FormData();
       fd.set("draftId", draftId);
       fd.set(
         "payload",
         JSON.stringify({
           ...form,
-          logoFile: {
-            dataUrl: profilePicture.dataUrl,
-            name: profilePicture.file.name,
-            type: profilePicture.file.type,
-          },
-          bannerFile: {
-            dataUrl: banner.dataUrl,
-            name: banner.file.name,
-            type: banner.file.type,
-          },
-          storefrontFiles: storefront.map((m) => ({
-            dataUrl: m.dataUrl,
-            name: m.file.name,
-            type: m.file.type,
-          })),
+          media: { profilePicture, banner, storefront },
+          logoFile: profilePicture,
+          bannerFile: banner,
+          storefrontFiles: storefront,
         })
       );
       const r = await submitBusiness({ ok: false, message: null, error: null }, fd);
       setState(r);
-      const paymentUrl = (r as typeof r & { paymentUrl?: string }).paymentUrl;
-      if (r.ok && paymentUrl) {
-        window.location.assign(paymentUrl);
+      if (r.ok && r.paymentUrl) {
+        window.location.assign(r.paymentUrl);
         return;
       }
       if (r.error) push(r.error, "error");
       if (r.message && r.ok) push(r.message, "success");
-    });
+    } catch (e) {
+      const detail = e instanceof Error ? e.message : "Unexpected error while starting checkout.";
+      setState({
+        ok: false,
+        message: null,
+        error: `${detail} Your draft is saved - press "Continue & pay" to retry.`,
+      });
+      push("Could not start checkout. Your progress is saved.", "error");
+    } finally {
+      setPaying(false);
+    }
   }
-
-  const mediaReady =
-    !!profilePicture && !!banner && storefront.length >= 3 && storefront.length <= 5;
 
   const nextDisabled =
     step === 1
-      ? !form.step1.name || !form.step1.slug || slugState.available === false || !mediaReady
+      ? !form.step1.name || !form.step1.slug || slugState.available === false || !mediaReady || uploadingCount > 0
       : step === 2
         ? !form.step2.locationName || !form.step2.city
         : false;
@@ -284,6 +409,8 @@ export function SubmissionWizard({
             onStorefront={setStorefront}
             slugState={slugState}
             push={push}
+            upload={uploadMedia}
+            uploading={uploadingCount > 0}
           />
         )}
         {step === 2 && (
@@ -311,6 +438,7 @@ export function SubmissionWizard({
             feeLoading={feeLoading}
             paying={paying}
             onPay={onPay}
+            onRetryFee={() => setFeeAttempt((n) => n + 1)}
           />
         )}
 
@@ -326,9 +454,21 @@ export function SubmissionWizard({
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4">
-          <p className="text-xs text-navy-600">
-            <span className="hidden md:inline">Draft auto-saves every 1.5s. </span>
-            Your progress is preserved if you close this page.
+          <p className="text-xs text-navy-600" aria-live="polite">
+            {saveStatus === "saving" && (
+              <span className="inline-flex items-center gap-1.5">
+                <Spinner className="size-3" /> Saving draft...
+              </span>
+            )}
+            {saveStatus === "saved" && (
+              <>Draft saved{lastSavedAt ? ` at ${lastSavedAt}` : ""}. You can close this page and resume later.</>
+            )}
+            {saveStatus === "error" && (
+              <span className="font-semibold text-red-600">
+                Draft NOT saved - check your connection. Retrying automatically...
+              </span>
+            )}
+            {saveStatus === "idle" && <>Draft auto-saves to your account as you type.</>}
           </p>
           <div className="flex gap-2">
             {step > 1 && (
@@ -362,6 +502,7 @@ function Step4({
   feeLoading,
   paying,
   onPay,
+  onRetryFee,
 }: {
   businessName: string;
   countryCode: string;
@@ -371,6 +512,7 @@ function Step4({
   feeLoading: boolean;
   paying: boolean;
   onPay: () => void;
+  onRetryFee: () => void;
 }) {
   return (
     <div className="space-y-4">
@@ -390,13 +532,18 @@ function Step4({
       <div className="rounded-xl border border-line bg-soft p-4">
         {feeLoading && (
           <div className="flex items-center gap-2 text-sm text-navy-700">
-            <Spinner /> Loading listing fee…
+            <Spinner /> Loading listing fee...
           </div>
         )}
         {!feeLoading && feeError && (
-          <p className="text-sm text-red-700" role="alert">
-            {feeError}
-          </p>
+          <div className="space-y-2">
+            <p className="text-sm text-red-700" role="alert">
+              {feeError}
+            </p>
+            <Button type="button" variant="outline" size="sm" onClick={onRetryFee}>
+              Retry
+            </Button>
+          </div>
         )}
         {!feeLoading && fee && (
           <div className="space-y-1">
@@ -417,7 +564,7 @@ function Step4({
       >
         {paying ? (
           <>
-            <Spinner /> Redirecting to payment…
+            <Spinner /> Redirecting to payment...
           </>
         ) : (
           <>
@@ -442,6 +589,8 @@ function Step1({
   onStorefront,
   slugState,
   push,
+  upload,
+  uploading,
 }: {
   form: any;
   set: (v: any) => void;
@@ -454,6 +603,8 @@ function Step1({
   onStorefront: (v: MediaItem[]) => void;
   slugState: { available: boolean | null; suggested?: string };
   push: (msg: string, tone?: "success" | "error" | "info") => void;
+  upload: (file: File) => Promise<MediaItem>;
+  uploading: boolean;
 }) {
   async function pickImage(
     file: File | undefined,
@@ -469,8 +620,12 @@ function Step1({
       push(`${label} must be under 5MB`, "error");
       return;
     }
-    const dataUrl = await readFileAsDataUrl(file);
-    setter({ file, dataUrl, kind: "image" });
+    try {
+      setter(await upload(file));
+      push(`${label} uploaded`, "success");
+    } catch (e) {
+      push(`${label} upload failed: ${e instanceof Error ? e.message : "please try again"}`, "error");
+    }
   }
 
   async function addStorefront(files: FileList | null) {
@@ -495,8 +650,12 @@ function Step1({
         push(`${file.name}: videos max 25MB`, "error");
         continue;
       }
-      const dataUrl = await readFileAsDataUrl(file);
-      next.push({ file, dataUrl, kind: isVideo ? "video" : "image" });
+      try {
+        next.push(await upload(file));
+        onStorefront([...next]);
+      } catch (e) {
+        push(`${file.name}: upload failed - ${e instanceof Error ? e.message : "please try again"}`, "error");
+      }
     }
     onStorefront(next);
   }
@@ -610,15 +769,21 @@ function Step1({
             )}
           >
             {profilePicture ? (
-              <img src={profilePicture.dataUrl} alt="Profile" className="h-full w-full object-cover" />
+              <img src={profilePicture.url} alt="Profile" className="h-full w-full object-cover" />
             ) : (
-              <span className="px-2 text-center">Upload profile picture (PNG/JPG, max 5MB)</span>
+              <span className="px-2 text-center">
+                {uploading ? "Uploading..." : "Upload profile picture (PNG/JPG, max 5MB)"}
+              </span>
             )}
             <input
               type="file"
               accept="image/*"
               hidden
-              onChange={(e) => pickImage(e.target.files?.[0], onProfilePicture, "Profile picture")}
+              disabled={uploading}
+              onChange={(e) => {
+                void pickImage(e.target.files?.[0], onProfilePicture, "Profile picture");
+                e.target.value = "";
+              }}
             />
           </label>
         </div>
@@ -633,15 +798,21 @@ function Step1({
             )}
           >
             {banner ? (
-              <img src={banner.dataUrl} alt="Banner" className="h-full w-full object-cover" />
+              <img src={banner.url} alt="Banner" className="h-full w-full object-cover" />
             ) : (
-              <span className="px-2 text-center">Upload banner (PNG/JPG, max 5MB)</span>
+              <span className="px-2 text-center">
+                {uploading ? "Uploading..." : "Upload banner (PNG/JPG, max 5MB)"}
+              </span>
             )}
             <input
               type="file"
               accept="image/*"
               hidden
-              onChange={(e) => pickImage(e.target.files?.[0], onBanner, "Banner")}
+              disabled={uploading}
+              onChange={(e) => {
+                void pickImage(e.target.files?.[0], onBanner, "Banner");
+                e.target.value = "";
+              }}
             />
           </label>
         </div>
@@ -653,15 +824,15 @@ function Step1({
         </p>
         <p className="mb-2 text-xs text-navy-600">
           Add <strong>3 to 5</strong> photos or short videos of your storefront, products, or services.
-          These appear on your public business page. Images max 5MB · videos max 25MB.
+          These appear on your public business page. Images max 5MB, videos max 25MB.
         </p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5">
           {storefront.map((m, i) => (
-            <div key={i} className="relative aspect-square overflow-hidden rounded-lg border border-line bg-soft">
+            <div key={m.path} className="relative aspect-square overflow-hidden rounded-lg border border-line bg-soft">
               {m.kind === "video" ? (
-                <video src={m.dataUrl} className="h-full w-full object-cover" muted />
+                <video src={m.url} className="h-full w-full object-cover" muted />
               ) : (
-                <img src={m.dataUrl} alt="" className="h-full w-full object-cover" />
+                <img src={m.url} alt="" className="h-full w-full object-cover" />
               )}
               <button
                 type="button"
@@ -678,12 +849,13 @@ function Step1({
           ))}
           {storefront.length < 5 && (
             <label className="grid aspect-square cursor-pointer place-items-center rounded-lg border-2 border-dashed border-line bg-soft text-xs text-navy-600 hover:border-primary-600">
-              <span className="px-2 text-center">+ Add media</span>
+              <span className="px-2 text-center">{uploading ? "Uploading..." : "+ Add media"}</span>
               <input
                 type="file"
                 accept="image/*,video/*"
                 multiple
                 hidden
+                disabled={uploading}
                 onChange={(e) => {
                   void addStorefront(e.target.files);
                   e.target.value = "";
@@ -695,10 +867,16 @@ function Step1({
         <p
           className={cn(
             "mt-2 text-xs font-semibold",
-            storefront.length >= 3 && storefront.length <= 5 ? "text-green-700" : "text-amber-700"
+            uploading
+              ? "text-navy-600"
+              : storefront.length >= 3 && storefront.length <= 5
+                ? "text-green-700"
+                : "text-amber-700"
           )}
         >
-          {storefront.length}/5 selected (need 3–5 to continue)
+          {uploading
+            ? "Uploading media to secure storage..."
+            : `${storefront.length}/5 selected (need 3-5 to continue)`}
         </p>
       </div>
     </div>
