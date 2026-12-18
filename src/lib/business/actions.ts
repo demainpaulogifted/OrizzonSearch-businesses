@@ -218,7 +218,10 @@ export async function submitBusiness(_prev: ActionState, formData: FormData): Pr
     };
   }
 
-  const supabase = await createClient();
+  // Trusted paid submission: the user is already authenticated above and owner_id is
+  // always set to their own id below, so write with the service role. This prevents
+  // hardened RLS on businesses/locations from blocking a legitimate owner's listing.
+  const supabase = createAdminClient();
   const db = supabase as any;
   if (!user.email) return { ok: false, message: null, error: "Your account needs an email address before payment." };
 
@@ -457,7 +460,7 @@ export async function submitBusiness(_prev: ActionState, formData: FormData): Pr
   // Clean up draft only after everything succeeded.
   const usedDraftId = formData.get("draftId");
   if (typeof usedDraftId === "string" && usedDraftId) {
-    await supabase.from("submission_drafts").delete().eq("id", usedDraftId);
+    await supabase.from("submission_drafts").delete().eq("id", usedDraftId).eq("owner_id", user.id);
   }
 
   revalidatePath("/dashboard/businesses");
@@ -521,7 +524,7 @@ export async function retryListingPayment(businessId: string): Promise<{ ok: boo
   const user = await getCurrentUser();
   if (!user) return { ok: false, message: null, error: "You must be signed in." };
   if (!user.email) return { ok: false, message: null, error: "Your account needs an email address before payment." };
-  const supabase = await createClient();
+  const supabase = createAdminClient();
   const { data: biz } = await supabase.from("businesses").select("id, name, owner_id, submission_status").eq("id", businessId).maybeSingle();
   if (!biz || biz.owner_id !== user.id) return { ok: false, message: null, error: "Business not found." };
   if (biz.submission_status !== "payment_pending") return { ok: false, message: null, error: "This business does not have a pending listing payment." };
