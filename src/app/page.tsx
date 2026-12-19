@@ -9,9 +9,10 @@ import {
   type PopularCategoryCard,
 } from "@/lib/demo-data";
 import {
-  Hero, CategoryShortcutRow, FeaturedBusinesses,
-  PopularCategories, MoreBusinesses, RightRail,
+  Hero, CategoryShortcutRow,
+  PopularCategories, RightRail,
 } from "@/components/home/sections";
+import { PersonalizedFeed } from "@/components/home/personalized-feed";
 
 async function getBusinesses(): Promise<{ featured: HomeBusiness[]; more: HomeBusiness[]; live: boolean }> {
   if (!isSupabaseConfigured()) return { featured: FEATURED_BUSINESSES, more: MORE_BUSINESSES, live: false };
@@ -19,10 +20,10 @@ async function getBusinesses(): Promise<{ featured: HomeBusiness[]; more: HomeBu
     const supabase = await createClient();
     const { data } = await supabase
       .from("businesses")
-      .select("slug,name,description,verification_status,logo_url,business_categories(name)")
+      .select("slug,name,description,verification_status,logo_url,cover_image_url,updated_at,business_categories(name)")
       .eq("publication_status", "published")
       .eq("moderation_status", "approved")
-      .limit(12);
+      .limit(60);
     if (!data || data.length === 0) return { featured: FEATURED_BUSINESSES, more: MORE_BUSINESSES, live: false };
     const rows: HomeBusiness[] = data.map((b) => {
       const cat = b.business_categories as { name?: string } | null;
@@ -30,8 +31,9 @@ async function getBusinesses(): Promise<{ featured: HomeBusiness[]; more: HomeBu
         slug: b.slug,
         name: b.name,
         category: cat?.name ?? "Business",
-        photo: b.logo_url ?? MORE_BUSINESSES[0].photo,
+        photo: b.cover_image_url ?? b.logo_url ?? MORE_BUSINESSES[0].photo,
         verified: b.verification_status === "verified",
+        created_at: (b as any).updated_at,
       };
     });
     return { featured: rows.slice(0, 6), more: rows, live: true };
@@ -62,7 +64,7 @@ async function getPopularCategories(): Promise<PopularCategoryCard[]> {
 }
 
 export default async function HomePage() {
-  const [{ featured, more, live }, categories] = await Promise.all([
+  const [{ more, live }, categories] = await Promise.all([
     getBusinesses(),
     getPopularCategories(),
   ]);
@@ -77,9 +79,9 @@ export default async function HomePage() {
       )}
       <div className="mx-auto grid max-w-7xl gap-8 px-4 lg:grid-cols-[minmax(0,1fr)_300px] lg:px-6">
         <div className="min-w-0">
-          <FeaturedBusinesses businesses={featured} />
-          <PopularCategories categories={categories} />
-          <MoreBusinesses businesses={more} />
+          <PersonalizedFeed businesses={more}>
+            <PopularCategories categories={categories} />
+          </PersonalizedFeed>
         </div>
         <aside className="hidden pt-8 lg:block" aria-label="Promotions and quick links">
           <RightRail />

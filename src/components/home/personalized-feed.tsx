@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -7,20 +7,30 @@ import { getSeen, markSeen } from "@/lib/personalize";
 type B = { slug: string; name: string; category?: string; photo?: string; verified?: boolean; created_at?: string | null };
 
 function Card({ b, isNew }: { b: B; isNew: boolean }) {
+  const profileUrl = `/${b.slug}`;
   return (
-    <Link href={`/${b.slug}`} className="group overflow-hidden rounded-xl border border-line bg-white transition hover:shadow-md">
-      <div className="relative h-36 bg-soft">
-        <img src={b.photo} alt={b.name} className="size-full object-cover" />
-        {isNew && <span className="absolute left-2 top-2 rounded-full bg-brand-600 px-2 py-0.5 text-[10px] font-bold text-white">New</span>}
+    <article className="group overflow-hidden rounded-xl border border-line bg-white transition hover:shadow-md">
+      <Link href={profileUrl} className="block">
+        <div className="relative h-36 bg-soft">
+          <img src={b.photo} alt={b.name} className="size-full object-cover" />
+          {isNew && <span className="absolute left-2 top-2 rounded-full bg-brand-600 px-2 py-0.5 text-[10px] font-bold text-white">New</span>}
+        </div>
+        <div className="p-3">
+          <p className="line-clamp-1 text-sm font-bold text-navy-900 group-hover:text-brand-700">{b.name}</p>
+          <p className="mt-0.5 line-clamp-1 text-xs text-navy-600">{b.category}{b.verified ? " · Verified" : ""}</p>
+        </div>
+      </Link>
+      <div className="grid grid-cols-2 gap-2 px-3 pb-3">
+        <Link href={`${profileUrl}#reviews`} className="inline-flex h-8 items-center justify-center rounded-lg border border-primary-600 px-2 text-[11px] font-semibold text-primary-700 transition hover:bg-primary-50">
+          Review
+        </Link>
+        <Link href={profileUrl} className="inline-flex h-8 items-center justify-center rounded-lg bg-primary-600 px-2 text-[11px] font-semibold text-white transition hover:bg-primary-700">
+          View Business
+        </Link>
       </div>
-      <div className="p-3">
-        <p className="line-clamp-1 text-sm font-bold text-navy-900 group-hover:text-brand-700">{b.name}</p>
-        <p className="mt-0.5 line-clamp-1 text-xs text-navy-600">{b.category}{b.verified ? " · Verified" : ""}</p>
-      </div>
-    </Link>
+    </article>
   );
 }
-
 export function PersonalizedFeed({ businesses, children }: { businesses: B[]; children?: ReactNode }) {
   const [featured, setFeatured] = useState<B[]>(businesses.slice(0, 6));
   const [more, setMore] = useState<B[]>(businesses.slice(6, 46));

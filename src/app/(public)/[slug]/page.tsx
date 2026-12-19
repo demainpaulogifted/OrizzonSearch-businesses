@@ -314,7 +314,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
             </section>
           )}
 
-          <section>
+          <section id="reviews">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="flex items-center gap-1 text-sm font-extrabold text-navy-900"><MessageSquare className="size-4 text-primary-600" /> Reviews ({reviewCount ?? reviewRows.length})</h2>
               <ButtonLink href={user ? `#write-review` : `/login?next=/${b.slug}`} variant="outlinePrimary" size="sm">Write a review</ButtonLink>
