@@ -188,37 +188,21 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
 
       <div className="mx-auto max-w-7xl px-4 py-6 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8 lg:px-6">
         <div className="space-y-6">
-          <div className="relative h-40 overflow-hidden rounded-xl bg-navy-900 md:h-60">
-            {b.cover_image_url ? (
-              <Image src={b.cover_image_url} alt="" fill className="object-cover" sizes="(max-width:1024px) 100vw, 70vw" />
-            ) : (
-              <div className="absolute inset-0 bg-gradient-to-br from-brand-600 via-primary-600 to-navy-900" aria-hidden />
-            )}
-            {b.logo_url && (
-              <div className="absolute bottom-4 left-4 size-24 overflow-hidden rounded-full border-4 border-white bg-white shadow-lg md:size-28">
-                <img src={b.logo_url} alt={`${b.name} logo`} className="size-full object-contain p-1.5" />
-              </div>
-            )}
-          </div>
-
-          <div className={b.logo_url ? "pt-4" : ""}>
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h1 className="text-2xl font-extrabold text-navy-900 md:text-3xl">{b.name}</h1>
-                  {b.verification_status === "verified" && hasVerifiedBadge === true && (<Badge tone="brand"><BadgeCheck className="size-3" /> Verified</Badge>)}
-                </div>
-                {b.tagline && <p className="mt-1 text-sm text-navy-600 md:text-base">{b.tagline}</p>}
-                <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-navy-600">
-                  {(b.category as any) && (<span className="rounded-full bg-primary-50 px-2.5 py-1 text-xs font-semibold text-primary-700">{(b.category as any).name}</span>)}
-                  {reviewRows.length > 0 && <Stars rating={avgRating} reviewsLabel={String(reviewCount ?? reviewRows.length)} />}
-                  {b.google_rating && (<span className="flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700"><Star className="size-3.5" /> {Number(b.google_rating).toFixed(1)}{b.google_review_count ? ` (${b.google_review_count} Google reviews)` : ""}{b.google_maps_url && (<a href={b.google_maps_url} target="_blank" rel="noopener noreferrer" className="underline">Google</a>)}</span>)}
-                  {loc && (<span className="flex items-center gap-1"><MapPin className="size-4 text-primary-600" aria-hidden />{[loc.city, loc.state_region, loc.country_code].filter(Boolean).join(", ")}</span>)}
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-5">
+                    <div className="-mx-4 overflow-hidden bg-white sm:mx-0 sm:rounded-2xl sm:border sm:border-line">
+            <MapsStyleHeader
+              name={b.name}
+              logoUrl={b.logo_url}
+              coverUrl={b.cover_image_url}
+              verified={b.verification_status === "verified" && hasVerifiedBadge === true}
+              categoryName={(b.category as any)?.name ?? null}
+              city={loc?.city ?? null}
+              stateRegion={loc?.state_region ?? null}
+              rating={avgRating}
+              reviewCount={reviewCount ?? reviewRows.length}
+              googleRating={b.google_rating ? Number(b.google_rating) : null}
+              googleReviewCount={b.google_review_count ? Number(b.google_review_count) : null}
+            />
+            <div className="px-4 pt-4 pb-2">
               <ProfileActions businessId={b.id} slug={b.slug} phone={b.primary_phone} website={b.website} saved={isSaved} following={isFollowing} lat={loc?.latitude ?? null} lng={loc?.longitude ?? null} />
             </div>
 
