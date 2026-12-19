@@ -20,17 +20,22 @@ async function getBusinesses(): Promise<{ featured: HomeBusiness[]; more: HomeBu
     const supabase = await createClient();
     const { data } = await supabase
       .from("businesses")
-      .select("slug,name,description,verification_status,logo_url,cover_image_url,updated_at,business_categories(name)")
+      .select("slug,name,description,verification_status,logo_url,cover_image_url,updated_at,business_categories(name),primary_location:business_locations(city,state_region,country_code,is_primary)")
       .eq("publication_status", "published")
       .eq("moderation_status", "approved")
       .limit(60);
     if (!data || data.length === 0) return { featured: FEATURED_BUSINESSES, more: MORE_BUSINESSES, live: false };
     const rows: HomeBusiness[] = data.map((b) => {
       const cat = b.business_categories as { name?: string } | null;
+      const locations = (b as any).primary_location as { city?: string; state_region?: string; country_code?: string; is_primary?: boolean }[] | null;
+      const primaryLocation = Array.isArray(locations)
+        ? locations.find((location) => location.is_primary) ?? locations[0]
+        : null;
       return {
         slug: b.slug,
         name: b.name,
         category: cat?.name ?? "Business",
+        location: [primaryLocation?.city, primaryLocation?.state_region, primaryLocation?.country_code].filter(Boolean).join(", "),
         photo: b.cover_image_url ?? b.logo_url ?? MORE_BUSINESSES[0].photo,
         verified: b.verification_status === "verified",
         created_at: (b as any).updated_at,

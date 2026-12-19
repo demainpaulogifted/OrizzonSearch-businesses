@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { getSeen, markSeen } from "@/lib/personalize";
 
-type B = { slug: string; name: string; category?: string; photo?: string; verified?: boolean; created_at?: string | null };
+type B = { slug: string; name: string; category?: string; location?: string; photo?: string; verified?: boolean; created_at?: string | null };
 
 function Card({ b, isNew }: { b: B; isNew: boolean }) {
   const profileUrl = `/${b.slug}`;
