@@ -49,12 +49,12 @@ function loadLive(slug: string): Promise<LiveStats> {
 }
 
 export function BusinessCard({
-  name, slug, photo, rating, reviews, reviewsLabel, location, topRated, verified, tagline, sample,
+  name, slug, photo, rating, reviews, reviewsLabel, location, topRated, verified, tagline, sample, isNew,
 }: {
   name: string; slug: string; photo?: string | null;
   rating?: number | null; reviews?: number | null; reviewsLabel?: string | null;
   location?: string | null; topRated?: boolean; verified?: boolean;
-  tagline?: string | null; sample?: boolean;
+  tagline?: string | null; sample?: boolean; isNew?: boolean;
 }) {
   const [live, setLive] = useState<LiveStats | null>(null);
   useEffect(() => {
@@ -84,6 +84,9 @@ export function BusinessCard({
           <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-primary-600 px-2 py-0.5 text-[10px] font-bold text-white shadow-sm">
             Top Rated <Star className="size-3.5 fill-accent-400 text-accent-400" aria-hidden />
           </span>
+        )}
+        {isNew && (
+          <span className="absolute left-2 top-2 rounded-full bg-brand-600 px-2 py-0.5 text-[10px] font-bold text-white">New</span>
         )}
         {sample && (
           <span className="absolute left-2 top-2 rounded bg-navy-950/50 px-1.5 py-0.5 text-[9px] font-medium text-white/90">Sample</span>
