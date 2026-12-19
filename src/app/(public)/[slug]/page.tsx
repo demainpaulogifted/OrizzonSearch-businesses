@@ -239,29 +239,13 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
             </div>
             {b.directory_source && (<p className="mt-3 rounded-lg bg-soft p-3 text-xs leading-5 text-navy-600">Directory source: {b.directory_source}. This listing is unclaimed and not independently verified. Contact details may need reconfirmation. {b.directory_source_url && <a href={b.directory_source_url} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary-700 underline">View source</a>}</p>)}
           </section>
-          {galleryImages.length > 0 && (
-            <section>
-              <h2 className="mb-3 text-sm font-extrabold text-navy-900">Photos</h2>
-              <BusinessGallery images={galleryImages} />
-            </section>
-          )}
+          {galleryImages.length > 0 && (<MapsStylePhotos images={galleryImages} />)}
 
-          {hours.length > 0 && (
-            <section>
-              <h2 className="mb-3 flex items-center gap-1 text-sm font-extrabold text-navy-900"><Clock className="size-4 text-primary-600" /> Hours</h2>
-              <div className="rounded-lg border border-line p-3 text-sm">
-                {["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map((d, i) => {
-                  const h = hours.find((x: any) => x.weekday === i);
-                  return (
-                    <div key={i} className="flex items-center justify-between border-b border-line py-1 last:border-0">
-                      <span className="w-12 text-xs font-semibold text-navy-700">{d}</span>
-                      <span className="text-xs text-navy-600">{h?.is_closed || !h?.opens_at ? "Closed" : `${h.opens_at.slice(0,5)} - ${h.closes_at.slice(0,5)}`}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          )}
+          <MapsStyleInfoHours
+            verified={b.verification_status === "verified" && hasVerifiedBadge === true}
+            claimStatus={b.claim_status ?? null}
+            hours={hours}
+          />
 
             {b.description && (
               <section className="mt-6">
