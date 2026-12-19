@@ -34,10 +34,21 @@ export function serviceEnv() {
 }
 
 export function getSiteUrl(): string {
-  const raw =
-    process.env.NEXT_PUBLIC_SITE_URL ??
-    (process.env.VERCEL_PROJECT_PRODUCTION_URL
-      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-      : "http://localhost:3000");
-  return raw.replace(/\/+$/, "");
+  const candidates = [
+    process.env.NEXT_PUBLIC_SITE_URL,
+    process.env.NEXT_PUBLIC_APP_URL,
+    process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : undefined,
+  ].filter((v): v is string => typeof v === "string" && v.trim().length > 0);
+  const raw = candidates[0] ?? "http://localhost:3000";
+  const trimmed = raw.replace(/^\/+|\/+$/g, "");
+  if (!trimmed) return "http://localhost:3000";
+  const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  // Last-resort validation so a bad value can never crash the build.
+  try {
+    new URL(withScheme);
+    return withScheme;
+  } catch {
+    return "http://localhost:3000";
+  }
 }

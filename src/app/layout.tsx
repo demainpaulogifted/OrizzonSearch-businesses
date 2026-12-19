@@ -11,7 +11,7 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "sw
 const siteUrl = getSiteUrl();
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: (() => { try { return new URL(siteUrl); } catch { return new URL("http://localhost:3000"); } })(),
   title: {
     default: "OrizzonSearch Business | Discover Local Businesses Worldwide",
     template: "%s | OrizzonSearch Business",
