@@ -18,6 +18,7 @@ import { ProfileActions } from "./actions";
 import { ShareButton } from "./share-button";
 import { MarkSeen } from "@/components/mark-seen";
 import { ReviewForm } from "./review-form";
+import { MapsStyleHeader, MapsStylePhotos, MapsStyleInfoHours } from "./profile-maps-shell";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;

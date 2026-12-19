@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Heart, MapPin, Phone, Share2, UserPlus } from "lucide-react";
+import { Globe, Heart, MapPin, Phone, Share2, UserPlus } from "lucide-react";
 import { toggleFollowBusiness, toggleSaveBusiness } from "@/lib/customer/actions";
 import { recordEventClient } from "@/lib/analytics-client";
-import { Button, buttonClasses } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { useToast } from "@/components/toast";
 import { cn } from "@/lib/utils";
 
@@ -56,47 +56,38 @@ export function ProfileActions({
     } else push("No coordinates on file", "info");
   }
 
+  const pill =
+    "inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-line bg-white px-3 py-2.5 text-sm font-semibold text-navy-800 shadow-sm transition hover:bg-soft active:scale-[0.98]";
+
   return (
-    <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-      {phone && (
-        <a
-          href={`tel:${phone}`} onClick={() => recordEventClient(businessId, "call_click")}
-          className={buttonClasses("primary", "md")}
-        >
-          <Phone className="size-4" /> Call
-        </a>
-      )}
-      {website && (
-        <a
-          href={website} target="_blank" rel="noopener"
-          onClick={() => recordEventClient(businessId, "website_click")}
-          className={buttonClasses("brand", "md")}
-        >
-          Visit website
-        </a>
-      )}
-      <Button variant="outline" onClick={directions}>
-        <MapPin className="size-4" /> Directions
-      </Button>
-      <Button
-        variant={isSaved ? "primary" : "outline"}
-        onClick={toggleSave}
-        disabled={pending}
-      >
-        <Heart className={cn("size-4", isSaved && "fill-white")} />
-        {isSaved ? "Saved" : "Save"}
-      </Button>
-      <Button
-        variant={isFollowing ? "primary" : "outline"}
-        onClick={toggleFollow}
-        disabled={pending}
-        className="col-span-2 md:col-span-1"
-      >
-        <UserPlus className="size-4" /> {isFollowing ? "Following" : "Follow"}
-      </Button>
-      <Button variant="ghost" onClick={share} className="col-span-2 md:col-span-1">
-        <Share2 className="size-4" /> Share
-      </Button>
+    <div className="space-y-3">
+      <div className="flex gap-2">
+        {phone && (
+          <a href={`tel:${phone}`} onClick={() => recordEventClient(businessId, "call_click")} className={pill}>
+            <Phone className="size-4 text-primary-600" /> Call
+          </a>
+        )}
+        <button type="button" onClick={directions} className={pill}>
+          <MapPin className="size-4 text-primary-600" /> Directions
+        </button>
+        {website && (
+          <a href={website} target="_blank" rel="noopener noreferrer" onClick={() => recordEventClient(businessId, "website_click")} className={pill}>
+            <Globe className="size-4 text-primary-600" /> Website
+          </a>
+        )}
+      </div>
+      <div className="flex gap-2">
+        <Button variant={isSaved ? "primary" : "outline"} size="sm" onClick={toggleSave} disabled={pending} className="flex-1 rounded-full">
+          <Heart className={cn("size-4", isSaved && "fill-white")} />
+          {isSaved ? "Saved" : "Save"}
+        </Button>
+        <Button variant={isFollowing ? "primary" : "outline"} size="sm" onClick={toggleFollow} disabled={pending} className="flex-1 rounded-full">
+          <UserPlus className="size-4" /> {isFollowing ? "Following" : "Follow"}
+        </Button>
+        <Button variant="ghost" size="sm" onClick={share} className="rounded-full px-3">
+          <Share2 className="size-4" />
+        </Button>
+      </div>
     </div>
   );
 }
