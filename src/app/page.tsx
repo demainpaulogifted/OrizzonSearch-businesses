@@ -1,8 +1,8 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import Link from "next/link";
 import { Sparkles, Trophy } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { BusinessCard, regionName } from "@/components/business/business-card";
+import { BusinessCard } from "@/components/business/business-card";
 import { Button, ButtonLink, Card, Input } from "@/components/ui";
 
 export const metadata: Metadata = {
@@ -10,6 +10,14 @@ export const metadata: Metadata = {
   description: "Search verified business listings, read real reviews, and connect with the best businesses near you.",
 };
 
+function regionName(code?: string | null): string {
+  if (!code) return "";
+  try {
+    return new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
 export default async function HomePage() {
   const supabase = await createClient();
   const { data: bizRows } = await supabase
