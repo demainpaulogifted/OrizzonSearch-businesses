@@ -9,13 +9,21 @@ import { ButtonLink, Card, SectionHeader, Stars, buttonClasses } from "@/compone
 import { cookies } from "next/headers";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/server";
-import { regionName } from "@/components/business/business-card";
+
 import { BusinessCard as SharedCard } from "@/components/business/business-card";
 import {
   CATEGORY_TILES, FEATURED_BUSINESSES, HERO_LOCATIONS, MORE_BUSINESSES,
   POPULAR_CATEGORY_CARDS, POPULAR_SEARCHES, SKYLINE_PHOTO, type HomeBusiness, type PopularCategoryCard,
 } from "@/lib/demo-data";
 
+function regionName(code?: string | null): string {
+  if (!code) return "";
+  try {
+    return new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
 const TILE_ICONS: Record<string, LucideIcon> = {
   restaurants: Utensils, shopping: ShoppingBag, health: HeartPulse, realestate: Home,
   technology: Laptop, education: GraduationCap, automotive: Car, business: Briefcase,
@@ -51,7 +59,7 @@ export function Hero() {
             OrizzonSearch <span className="text-accent-400">Business</span>
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/90 sm:text-base md:mt-3 md:text-lg">
-            Find the best businesses, services and brands near you — anytime, anywhere.
+            Find the best businesses, services and brands near you â€” anytime, anywhere.
           </p>
           <form action="/search" method="get" role="search" aria-label="Business search" className="mt-5 flex max-w-2xl items-center gap-1 rounded-full bg-white p-1.5 shadow-xl md:mt-7">
             <Search className="ml-3 size-5 shrink-0 text-navy-600" aria-hidden />
@@ -227,7 +235,7 @@ export async function FeaturedBusinesses({ businesses }: { businesses: HomeBusin
         <span className="inline-flex items-center gap-1.5"><span className="size-1.5 animate-pulse rounded-full bg-green-500" aria-hidden /> Live discovery</span>
         <span>{(views24 ?? 0).toLocaleString()} profile views in 24h</span>
         <span>{(indexed ?? 0).toLocaleString()} businesses indexed</span>
-        <Link href="/near-me" className="text-primary-700 hover:text-brand-700">Businesses near me →</Link>
+        <Link href="/near-me" className="text-primary-700 hover:text-brand-700">Businesses near me â†’</Link>
       </div>
       {picked.length > 0 && (
         <div className="mt-6">
