@@ -9,6 +9,7 @@ export type PublishedBusiness = {
   cover_image_url: string | null;
   verification_status: string;
   updated_at?: string | null;
+  created_at?: string | null;
   category: { name: string; slug: string } | null;
   primary_location: {
     city: string | null;
@@ -29,7 +30,7 @@ export async function publishedBusinesses(): Promise<PublishedBusiness[]> {
       .from("businesses")
       .select(`
         id, name, slug, tagline, logo_url, cover_image_url,
-        verification_status, updated_at,
+        verification_status, updated_at, created_at,
         category:business_categories(name, slug),
         primary_location:business_locations!inner(
           city, state_region, country_code, address_line1

@@ -1,8 +1,9 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { siteUrl } from "@/lib/seo";
+import { cardPhoto } from "@/lib/business/card-photo";
 
 export const revalidate = 1800;
 
@@ -24,7 +25,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
   const supabase = await createClient();
   const { data } = await supabase
     .from("businesses")
-    .select("slug,name,tagline,logo_url,cover_image_url,verification_status,category:business_categories!inner(name,slug),primary_location:business_locations!inner(city,country_code,is_primary,publication_status,moderation_status)")
+    .select("slug,name,tagline,logo_url,cover_image_url,verification_status,created_at,category:business_categories!inner(name,slug),primary_location:business_locations!inner(city,country_code,is_primary,publication_status,moderation_status)")
     .eq("publication_status", "published")
     .eq("moderation_status", "approved")
     .limit(300);
@@ -48,7 +49,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
       <div className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
         {rows.map((b: any) => {
           const loc = (b.primary_location ?? []).find((l: any) => l.is_primary);
-          const photo = b.cover_image_url || b.logo_url;
+          const photo = cardPhoto(b.logo_url, b.cover_image_url, b.created_at);
           return (
             <Link key={b.slug} href={`/${b.slug}`} className="group overflow-hidden rounded-xl border border-line bg-white transition hover:shadow-md">
               <div className="relative h-36 bg-soft">

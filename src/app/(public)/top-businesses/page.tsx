@@ -5,6 +5,7 @@ import { Star, BadgeCheck, MapPin, Trophy } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { ButtonLink, Card, SectionHeader, buttonClasses } from "@/components/ui";
 import { BusinessCard, regionName } from "@/components/business/business-card";
+import { cardPhoto } from "@/lib/business/card-photo";
 
 export const metadata: Metadata = { title: "Top Businesses" };
 
@@ -13,7 +14,7 @@ export default async function TopBusinessesPage() {
   const { data } = await supabase
     .from("businesses")
     .select(`
-      id, name, slug, tagline, logo_url, cover_image_url, verification_status,
+      id, name, slug, tagline, logo_url, cover_image_url, verification_status, created_at,
       business_categories(name),
       primary_location:business_locations!inner(city, country_code),
       reviews(moderation_status, rating)
@@ -39,7 +40,7 @@ export default async function TopBusinessesPage() {
               key={b.id}
               name={b.name}
               slug={b.slug}
-              photo={b.cover_image_url || b.logo_url}
+              photo={cardPhoto(b.logo_url, b.cover_image_url, (b as any).created_at)}
               rating={rating}
               reviews={reviews.length}
               location={loc ? [loc.city, regionName(loc.country_code)].filter(Boolean).join(", ") : null}

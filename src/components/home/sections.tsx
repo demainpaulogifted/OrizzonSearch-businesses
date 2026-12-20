@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/server";
 
 import { BusinessCard as SharedCard } from "@/components/business/business-card";
+import { cardPhoto } from "@/lib/business/card-photo";
 import {
   CATEGORY_TILES, FEATURED_BUSINESSES, HERO_LOCATIONS, MORE_BUSINESSES,
   POPULAR_CATEGORY_CARDS, POPULAR_SEARCHES, SKYLINE_PHOTO, type HomeBusiness, type PopularCategoryCard,
@@ -209,7 +210,7 @@ export async function FeaturedBusinesses({ businesses }: { businesses: HomeBusin
   const map = (b: any) => {
     const revs = (b.reviews ?? []).filter((r: any) => r.moderation_status === "approved");
     const loc = (b.primary_location ?? [])[0];
-    return { id: b.id, name: b.name, slug: b.slug, photo: b.cover_image_url || b.logo_url, rating: revs.length ? revs.reduce((a: number, r: any) => a + r.rating, 0) / revs.length : 0.1, reviews: revs.length, location: loc ? [loc.city, loc.country_code].filter(Boolean).join(", ") : null, verified: b.verification_status === "verified", topRated: b.verification_status === "verified", category: b.business_categories?.slug ?? null, created: b.created_at };
+    return { id: b.id, name: b.name, slug: b.slug, photo: cardPhoto(b.logo_url, b.cover_image_url, b.created_at) ?? "", rating: revs.length ? revs.reduce((a: number, r: any) => a + r.rating, 0) / revs.length : 0.1, reviews: revs.length, location: loc ? [loc.city, loc.country_code].filter(Boolean).join(", ") : null, verified: b.verification_status === "verified", topRated: b.verification_status === "verified", category: b.business_categories?.slug ?? null, created: b.created_at };
   };
   const all = (pool ?? []).map(map);
   const picked = interests.length ? all.filter((b) => b.category && interests.includes(b.category)).slice(0, 4) : [];

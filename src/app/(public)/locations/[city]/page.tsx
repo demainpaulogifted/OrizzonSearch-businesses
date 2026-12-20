@@ -5,6 +5,7 @@ import { publishedBusinesses, citySlug, cityTitle, locOf, locationLabel, ratingO
 import { siteUrl } from "@/lib/seo";
 import { itemListJsonLd, breadcrumbJsonLd } from "@/lib/seo-rich";
 import { BusinessCard } from "@/components/business/business-card";
+import { cardPhoto } from "@/lib/business/card-photo";
 import { SectionHeader } from "@/components/ui";
 
 export const revalidate = 600;
@@ -36,7 +37,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
           {businesses.map((b) => {
             const r = ratingOf(b);
             return (
-              <BusinessCard key={b.id} name={b.name} slug={b.slug} photo={b.cover_image_url || b.logo_url} rating={r.avg} reviews={r.count} location={locationLabel(b)} topRated={b.verification_status === "verified"} verified={b.verification_status === "verified"} tagline={b.tagline} />
+              <BusinessCard key={b.id} name={b.name} slug={b.slug} photo={cardPhoto(b.logo_url, b.cover_image_url, b.created_at)} rating={r.avg} reviews={r.count} location={locationLabel(b)} topRated={b.verification_status === "verified"} verified={b.verification_status === "verified"} tagline={b.tagline} />
             );
           })}
         </div>

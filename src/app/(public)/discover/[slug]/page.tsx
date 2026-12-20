@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { PLACES, findPlace, placesForCountry, type Place } from "@/lib/places";
 import { citySlug, publishedBusinesses, locOf, ratingOf } from "@/lib/discover";
 import { BusinessCard } from "@/components/business/business-card";
+import { cardPhoto } from "@/lib/business/card-photo";
 import { placeMetadata, placeJsonLd, faqJsonLd, websiteJsonLd } from "@/lib/seo";
 import { ButtonLink, Card } from "@/components/ui";
 
@@ -75,7 +76,7 @@ export default async function DiscoverPlace({ params }: { params: Promise<{ slug
       id: b.id,
       name: b.name,
       slug: b.slug,
-      photo: b.cover_image_url || b.logo_url,
+      photo: cardPhoto(b.logo_url, b.cover_image_url, b.created_at),
       rating: rating.avg || 0.1,
       reviews: rating.count,
       location: l ? [l.city, l.country_code].filter(Boolean).join(", ") : null,

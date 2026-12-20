@@ -9,6 +9,7 @@ import { searchBusinesses, type SearchInput, type SearchOutput, type SearchResul
 import { BusinessMap, type MapPoint } from "@/components/map/business-map";
 import { cn } from "@/lib/utils";
 import { BusinessCard } from "@/components/business/business-card";
+import { cardPhoto } from "@/lib/business/card-photo";
 
 export function SearchClient({
   categories, initial,
@@ -158,7 +159,7 @@ function ResultCard({ item, onFocus }: { item: SearchResult; onFocus: () => void
       <BusinessCard
         name={item.name}
         slug={item.slug}
-        photo={item.coverImageUrl || item.logoUrl}
+        photo={cardPhoto(item.logoUrl, item.coverImageUrl, item.createdAt)}
         rating={item.rating || 0.1}
         reviews={item.reviewCount}
         location={item.city}

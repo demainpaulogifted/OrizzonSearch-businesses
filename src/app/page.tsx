@@ -13,6 +13,7 @@ import {
   PopularCategories, RightRail,
 } from "@/components/home/sections";
 import { PersonalizedFeed } from "@/components/home/personalized-feed";
+import { cardPhoto } from "@/lib/business/card-photo";
 
 async function getBusinesses(): Promise<{ featured: HomeBusiness[]; more: HomeBusiness[]; live: boolean }> {
   if (!isSupabaseConfigured()) return { featured: FEATURED_BUSINESSES, more: MORE_BUSINESSES, live: false };
@@ -20,7 +21,7 @@ async function getBusinesses(): Promise<{ featured: HomeBusiness[]; more: HomeBu
     const supabase = await createClient();
     const { data } = await supabase
       .from("businesses")
-      .select("slug,name,description,verification_status,logo_url,cover_image_url,updated_at,business_categories(name),primary_location:business_locations(city,state_region,country_code,is_primary)")
+      .select("slug,name,description,verification_status,logo_url,cover_image_url,created_at,updated_at,business_categories(name),primary_location:business_locations(city,state_region,country_code,is_primary)")
       .eq("publication_status", "published")
       .eq("moderation_status", "approved")
       .limit(60);
@@ -36,7 +37,7 @@ async function getBusinesses(): Promise<{ featured: HomeBusiness[]; more: HomeBu
         name: b.name,
         category: cat?.name ?? "Business",
         location: [primaryLocation?.city, primaryLocation?.state_region, primaryLocation?.country_code].filter(Boolean).join(", "),
-        photo: b.cover_image_url ?? b.logo_url ?? MORE_BUSINESSES[0].photo,
+        photo: cardPhoto(b.logo_url, b.cover_image_url, (b as any).created_at) ?? MORE_BUSINESSES[0].photo,
         verified: b.verification_status === "verified",
         created_at: (b as any).updated_at,
       };

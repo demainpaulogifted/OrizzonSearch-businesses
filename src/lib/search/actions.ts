@@ -21,7 +21,7 @@ const searchSchema = z.object({
 export type SearchInput = z.infer<typeof searchSchema>;
 export type SearchResult = {
   id: string; name: string; slug: string; tagline: string | null;
-  logoUrl: string | null; coverImageUrl: string | null; categoryName: string | null;
+  logoUrl: string | null; coverImageUrl: string | null; createdAt: string | null; categoryName: string | null;
   verificationStatus: string; city: string | null; country: string | null;
   latitude: number | null; longitude: number | null; distanceKm: number | null;
   rating: number; reviewCount: number;
@@ -30,7 +30,7 @@ export type SearchOutput = { items: SearchResult[]; total: number; page: number;
 
 type SearchRow = {
   id: string; name: string; slug: string; tagline: string | null; logo_url: string | null;
-  cover_image_url: string | null; verification_status: string;
+  cover_image_url: string | null; verification_status: string; created_at?: string | null;
   business_categories: { name?: string } | null;
   primary_location: { city?: string | null; state_region?: string | null; country_code?: string | null; latitude?: number | null; longitude?: number | null }[];
   reviews?: { rating: number; moderation_status?: string }[];
@@ -45,7 +45,7 @@ export async function searchBusinesses(raw: unknown): Promise<SearchOutput> {
   const radius = hasNearMe ? clampRadius(input.radiusKm) : null;
 
   let query = supabase.from("businesses").select(`
-    id, name, slug, tagline, logo_url, cover_image_url, verification_status,
+    id, name, slug, tagline, logo_url, cover_image_url, verification_status, created_at,
     business_categories(name),
     primary_location:business_locations!inner(city, state_region, country_code, latitude, longitude),
     reviews(rating, moderation_status),
@@ -121,7 +121,7 @@ export async function searchBusinesses(raw: unknown): Promise<SearchOutput> {
       ? approvedReviews.reduce((sum, x) => sum + x.rating, 0) / approvedReviews.length : 0;
     return [{
       id: r.id, name: r.name, slug: r.slug, tagline: r.tagline,
-      logoUrl: r.logo_url, coverImageUrl: r.cover_image_url,
+      logoUrl: r.logo_url, coverImageUrl: r.cover_image_url, createdAt: r.created_at ?? null,
       categoryName: r.business_categories?.name ?? null,
       verificationStatus: r.verification_status,
       city: loc.city ?? null, country: loc.country_code ?? null,
