@@ -7,7 +7,7 @@ import { ButtonLink, Card, SectionHeader, buttonClasses } from "@/components/ui"
 import { BusinessCard, regionName } from "@/components/business/business-card";
 import { cardPhoto } from "@/lib/business/card-photo";
 
-export const metadata: Metadata = { title: "Top Businesses" };
+export const metadata: Metadata = { title: "Top Rated & Verified Businesses", description: "Browse top rated and verified businesses on OrizzonSearch. Compare ratings, read customer reviews, view photos, opening hours, phone numbers and directions." };
 
 export default async function TopBusinessesPage() {
   const supabase = await createClient();

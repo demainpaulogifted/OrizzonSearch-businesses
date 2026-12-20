@@ -28,18 +28,29 @@ const COLS: { title: string; links: { href: string; label: string }[] }[] = [
       { href: "/following", label: "Following" },
     ],
   },
+  {
+    title: "Guides & Locations",
+    links: [
+      { href: "/guides", label: "All Guides" },
+      { href: "/guides/google-business-profile-alternative", label: "Google Business Profile Alternative" },
+      { href: "/guides/business-near-me", label: "Business Near Me" },
+      { href: "/locations", label: "Browse by City" },
+      { href: "/discover", label: "Discover Worldwide" },
+      { href: "/about", label: "About OrizzonSearch" },
+    ],
+  },
 ];
 
 export function SiteFooter() {
   return (
     <footer className="mt-12 bg-navy-950 text-white">
-      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-4 lg:px-6">
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-5 lg:px-6">
         <div>
           <p className="text-lg font-extrabold">
             OrizzonSearch <span className="text-accent-400">Business</span>
           </p>
           <p className="mt-2 max-w-xs text-sm text-white/60">
-            Discover trusted local businesses, connect with them directly, and grow your own business presence.
+            OrizzonSearch is an online business directory. Find businesses near you, browse by city or category, and list your business to get discovered online.
           </p>
         </div>
         {COLS.map((col) => (

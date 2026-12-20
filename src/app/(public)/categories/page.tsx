@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { SectionHeader } from "@/components/ui";
 import { photoForCategory } from "@/lib/demo-data";
 
-export const metadata: Metadata = { title: "Categories" };
+export const metadata: Metadata = { title: "Business Categories - Browse the Directory", description: "Browse businesses by category: restaurants, shopping, health, real estate, technology, oil and gas, and more. Find verified local businesses in every industry on OrizzonSearch." };
 
 const GRADIENTS: Record<string, string> = {
   "restaurants-food": "from-orange-600/80 to-rose-700/90",

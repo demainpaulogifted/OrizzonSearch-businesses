@@ -8,7 +8,7 @@ export const revalidate = 1800;
 
 export const metadata: Metadata = {
   title: "Discover Businesses Worldwide",
-  description: "Discover published local businesses, shops and services by country, region and city on OrizzonSearch Business.",
+  description: "Discover businesses worldwide by country, state and city. The OrizzonSearch business directory lists verified local shops, services and professionals with reviews, hours and directions.",
   alternates: { canonical: siteUrl("/discover") },
 };
 

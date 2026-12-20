@@ -29,13 +29,20 @@ export async function GET() {
     "/guides/google-merchant-center",
     "/guides/discover-my-business-online",
     "/guides/business-near-me",
+    "/about",
+    "/guides/google-business-profile-alternative",
+    "/guides/add-business-to-google-maps",
+    "/guides/google-business-profile-not-showing",
+    "/guides/list-my-business-free",
   ]) add(path);
 
   const validCountryCodes = new Set<string>();
+  const categorySlugs = new Set<string>();
   const actualLocations = new Map<string, { name: string; kind: "city" | "state" }>();
 
   for (const business of businesses) {
     add(`/${business.slug}`, business.updated_at ?? null);
+    if (business.category?.slug) categorySlugs.add(business.category.slug);
     const loc = locOf(business);
     if (!loc) continue;
 
@@ -52,6 +59,8 @@ export async function GET() {
       }
     }
   }
+
+  for (const slug of categorySlugs) add(`/categories/${slug}`);
 
   for (const place of PLACES) {
     if (place.kind === "country" && validCountryCodes.has(place.country.toUpperCase())) {
@@ -71,7 +80,7 @@ export async function GET() {
     }
   }
 
-  for (const [slug] of actualLocations) {
+  for (const [slug, place] of actualLocations) {
     const matchingPlaces = PLACES.filter((p) =>
       p.kind !== "country" && p.slug === slug
     );
@@ -85,6 +94,7 @@ export async function GET() {
     );
     if (slugCounts.get(slug) === 1 || hasCountrySpecificSeed) {
       add(`/discover/${slug}`);
+      if (place.kind === "city") add(`/locations/${slug}`);
     }
   }
 

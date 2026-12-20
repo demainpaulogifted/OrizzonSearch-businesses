@@ -13,24 +13,24 @@ const siteUrl = getSiteUrl();
 export const metadata: Metadata = {
   metadataBase: (() => { try { return new URL(siteUrl); } catch { return new URL("http://localhost:3000"); } })(),
   title: {
-    default: "OrizzonSearch Business | Discover Local Businesses Worldwide",
+    default: "OrizzonSearch Business | Business Directory - Find Businesses Near You",
     template: "%s | OrizzonSearch Business",
   },
   description:
-    "Discover businesses near you and worldwide. Find local services, shops, restaurants and professionals by city, state or country. Explore business profiles, reviews and contact details, or list your business to get discovered online.",
+    "OrizzonSearch is an online business directory. Find businesses near you - shops, restaurants, services and professionals with reviews, hours and directions. List your business and get discovered online.",
   applicationName: "OrizzonSearch Business",
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     siteName: "OrizzonSearch Business",
     url: siteUrl,
-    title: "OrizzonSearch Business | Discover Local Businesses Worldwide",
-    description: "Find businesses near you or anywhere in the world. Search local services, explore trusted business profiles and get discovered by customers.",
+    title: "OrizzonSearch Business | Business Directory - Find Businesses Near You",
+    description: "Online business directory. Find businesses near you, browse by city and category, read reviews and list your business.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "OrizzonSearch Business | Discover Local Businesses Worldwide",
-    description: "Find businesses near you or anywhere in the world.",
+    title: "OrizzonSearch Business | Business Directory - Find Businesses Near You",
+    description: "Online business directory. Find businesses near you and list your business.",
   },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
 };

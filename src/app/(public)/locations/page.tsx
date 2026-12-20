@@ -6,8 +6,8 @@ import { siteUrl } from "@/lib/seo";
 import { SectionHeader } from "@/components/ui";
 
 export const metadata: Metadata = {
-  title: "Browse Businesses by City",
-  description: "Discover verified local businesses city by city — addresses, phone numbers, opening hours and customer reviews.",
+  title: "Browse Businesses by City - Local Business Directory",
+  description: "Local business directory by city: discover verified businesses city by city — addresses, phone numbers, opening hours and customer reviews.",
   alternates: { canonical: siteUrl("/locations") },
 };
 

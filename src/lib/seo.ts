@@ -94,8 +94,8 @@ export function localBusinessJsonLd(b: {
   };
 }
 export function placeMetadata(p: { slug: string; name: string; kind: string }) {
-  const title = `Discover Businesses in ${p.name}`;
-  const description = `Discover Businesses in ${p.name} — browse verified local businesses, stores and services in ${p.name}. Compare ratings, read customer reviews, view photos, opening hours, phone numbers and directions on OrizzonSearch Business.`;
+  const title = `Discover Businesses in ${p.name} | Business Directory`;
+  const description = `Discover Businesses in ${p.name} — browse the ${p.name} business directory - verified local businesses, stores and services in ${p.name}. Compare ratings, read customer reviews, view photos, opening hours, phone numbers and directions. Find businesses near you in ${p.name} on OrizzonSearch Business.`;
   return {
     title,
     description,

@@ -7,6 +7,10 @@ const LINKS = [
   ["google-merchant-center", "Google Merchant Center vs local discovery"],
   ["discover-my-business-online", "How can people discover my business online?"],
   ["business-near-me", "Business near me: how local ranking works"],
+  ["google-business-profile-alternative", "Google Business Profile alternative: directory listing"],
+  ["add-business-to-google-maps", "How to add your business to Google Maps for free"],
+  ["google-business-profile-not-showing", "Google Business Profile not showing? Fix it and get found"],
+  ["list-my-business-free", "List my business online: business listing sites"],
 ];
 export default function Guides() {
   return (

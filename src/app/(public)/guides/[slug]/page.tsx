@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { faqJsonLd, siteUrl } from "@/lib/seo";
 import { ButtonLink } from "@/components/ui";
+import { EXTRA_TOPICS, GUIDE_BOOSTS } from "@/lib/guides-extra";
 const TOPICS: Record<string, { title: string; description: string; body: string[]; faq: { q: string; a: string }[] }> = {
   "google-business-profile": {
     title: "Google Business Profile: how customers find you — and what to add next",
@@ -57,6 +58,11 @@ const TOPICS: Record<string, { title: string; description: string; body: string[
     ],
   },
 };
+Object.assign(TOPICS, EXTRA_TOPICS);
+for (const [k, v] of Object.entries(GUIDE_BOOSTS)) {
+  const t = TOPICS[k];
+  if (t) { t.body.push(...v.body); t.faq.push(...v.faq); }
+}
 export function generateStaticParams() { return Object.keys(TOPICS).map((slug) => ({ slug })); }
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
