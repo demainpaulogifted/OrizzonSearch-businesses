@@ -51,51 +51,71 @@ function FeaturedIcon() {
 
 export function Hero() {
   return (
-    <section className="relative overflow-hidden">
-      <Image src={SKYLINE_PHOTO} alt="" fill priority sizes="100vw" className="object-cover" aria-hidden />
-      <div className="absolute inset-0 bg-gradient-to-r from-navy-950/95 via-brand-700/80 to-brand-600/30" aria-hidden />
-      <div className="relative mx-auto grid max-w-7xl gap-6 px-4 pb-14 pt-8 md:pb-24 md:pt-14 lg:grid-cols-[minmax(0,1fr)_320px] lg:px-6">
-        <div>
-          <h1 className="whitespace-nowrap text-[clamp(1.05rem,5vw,1.5rem)] font-extrabold leading-tight text-white sm:text-2xl md:text-4xl lg:text-5xl">
-            OrizzonSearch <span className="text-accent-400">Business</span>
+    <section className="relative isolate overflow-hidden bg-navy-950">
+      <Image src={SKYLINE_PHOTO} alt="" fill priority sizes="100vw" className="object-cover object-center" aria-hidden />
+      <div className="absolute inset-0 bg-gradient-to-r from-navy-950/95 via-navy-950/75 to-brand-700/30" aria-hidden />
+      <div className="relative mx-auto grid min-w-0 max-w-7xl gap-6 px-4 pb-14 pt-10 sm:pt-12 md:pb-20 md:pt-16 lg:grid-cols-[minmax(0,1fr)_300px] lg:px-6">
+        <div className="min-w-0">
+          <h1 className="hero-heading max-w-4xl text-[clamp(2rem,7.2vw,4rem)] font-extrabold leading-[1.06] tracking-tight text-white">
+            <span className="block">Find the best</span>
+            <span className="block"><span className="text-accent-400">businesses</span> near you</span>
           </h1>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/90 sm:text-base md:mt-3 md:text-lg">
-            Find the best businesses, services and brands near you â€” anytime, anywhere.
-          </p>
-          <form action="/search" method="get" role="search" aria-label="Business search" className="mt-5 flex max-w-2xl items-center gap-1 rounded-full bg-white p-1.5 shadow-xl md:mt-7">
-            <Search className="ml-3 size-5 shrink-0 text-navy-600" aria-hidden />
+
+          <form
+            action="/search"
+            method="get"
+            role="search"
+            aria-label="Business search"
+            className="mt-6 flex w-full min-w-0 max-w-5xl items-center gap-1 rounded-full border border-white/60 bg-white p-1.5 shadow-2xl sm:gap-2 sm:p-2"
+          >
+            <Search className="ml-2 size-5 shrink-0 text-navy-600 sm:ml-4 sm:size-6" aria-hidden />
             <input
               name="q"
               type="search"
               placeholder="Search businesses, services..."
               aria-label="Search businesses"
-              className="h-11 min-w-0 flex-1 bg-transparent px-2 text-sm text-navy-900 placeholder:text-navy-600/50 focus:outline-none"
+              className="h-11 min-w-0 flex-1 bg-transparent px-1 text-[12px] text-navy-900 placeholder:text-navy-600/55 focus:outline-none sm:h-12 sm:px-2 sm:text-base"
             />
-            <div className="flex shrink-0 items-center gap-1 border-l border-line pl-2">
-              <MapPin className="size-4 text-primary-600" aria-hidden />
-              <select name="location" aria-label="Location" defaultValue="Lagos" className="h-11 w-20 bg-transparent text-sm font-medium text-navy-900 focus:outline-none sm:w-32">
+            <div className="flex shrink-0 items-center gap-1 border-l border-line pl-2 sm:gap-2 sm:pl-3">
+              <MapPin className="size-4 shrink-0 text-primary-600 sm:size-5" aria-hidden />
+              <select
+                name="location"
+                aria-label="Location"
+                defaultValue="Lagos"
+                className="h-11 w-[68px] min-w-0 bg-transparent text-[12px] font-semibold text-navy-900 focus:outline-none sm:w-28 sm:text-sm"
+              >
                 <option value="">Your Location</option>
-                {HERO_LOCATIONS.map((c) => (
-                  <option key={c} value={c}>{c}</option>
+                {HERO_LOCATIONS.map((city) => (
+                  <option key={city} value={city}>{city}</option>
                 ))}
               </select>
             </div>
-            <button type="submit" aria-label="Search" className={buttonClasses("primary", "md", "size-11 shrink-0 rounded-full p-0 md:w-auto md:px-6")}>
-              <Search className="size-5" />
-              <span className="hidden md:inline">Search</span>
+            <button
+              type="submit"
+              aria-label="Search"
+              className={buttonClasses('primary', 'md', 'h-11 w-11 shrink-0 rounded-full p-0 sm:h-12 sm:w-auto sm:px-6')}
+            >
+              <Search className="size-5" aria-hidden />
+              <span className="hidden sm:inline">Search</span>
             </button>
           </form>
-          <div className="no-scrollbar mt-4 flex items-center gap-2 overflow-x-auto">
+
+          <div className="no-scrollbar mt-4 flex min-w-0 max-w-full items-center gap-2 overflow-x-auto pb-1">
             <span className="flex shrink-0 items-center gap-1 text-sm font-bold text-accent-400">
               <Flame className="size-4" aria-hidden /> Popular:
             </span>
-            {POPULAR_SEARCHES.map((s) => (
-              <Link key={s} href={`/search?q=${encodeURIComponent(s)}`} className="whitespace-nowrap rounded-full bg-navy-950/40 px-3 py-1.5 text-xs font-medium text-white hover:bg-navy-950/60">
-                {s}
+            {POPULAR_SEARCHES.map((search) => (
+              <Link
+                key={search}
+                href={`/search?q=${encodeURIComponent(search)}`}
+                className="shrink-0 whitespace-nowrap rounded-full bg-navy-950/45 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-navy-950/70 sm:text-sm"
+              >
+                {search}
               </Link>
             ))}
           </div>
         </div>
+
         <div className="hidden lg:block">
           <Card className="p-5 shadow-xl">
             <div className="flex items-start gap-3">
