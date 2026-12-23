@@ -269,7 +269,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
             )}
           </div>
 
-          {!claimed && <ClaimCta slug={b.slug} claimStatus={b.claim_status ?? null} />}
+
 
           <ProfileTabs tabs={tabs} />
 
@@ -310,6 +310,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
           <section className="rounded-xl border border-line bg-white p-4 lg:hidden">
             <h2 className="mb-3 text-sm font-extrabold text-navy-900">Contact</h2>
             <ContactCard {...contactProps} />
+            {!claimed && <div className="mt-3 border-t border-line pt-3"><ClaimCta slug={b.slug} claimStatus={b.claim_status ?? null} /></div>}
           </section>
 
           {hasProducts && (
@@ -416,6 +417,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
           <Card className="p-5">
             <p className="mb-3 text-sm font-extrabold text-navy-900">Contact</p>
             <ContactCard {...contactProps} />
+            {!claimed && <div className="mt-3 border-t border-line pt-3"><ClaimCta slug={b.slug} claimStatus={b.claim_status ?? null} /></div>}
           </Card>
 
           <Card className="p-5">

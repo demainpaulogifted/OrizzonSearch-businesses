@@ -149,7 +149,7 @@ export function MapsStyleInfoHours({
           </span>
         )}
       </div>
-      {claimed && <p className="mt-1 text-sm text-navy-600">Claimed and verified by the business</p>}
+      {claimed && <p className="mt-1 text-sm text-navy-600">Claimed by the business owner</p>}
 
       {status && (
         <button type="button" onClick={() => setOpen((v) => !v)} className="mt-3 flex w-full items-center justify-between text-left">
