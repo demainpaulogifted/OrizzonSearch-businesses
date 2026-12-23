@@ -7,7 +7,7 @@ import { getCurrentUser } from "@/lib/auth/guards";
 import { Card, buttonClasses, Badge, SectionHeader } from "@/components/ui";
 import { saveProduct, deleteProduct, toggleProduct } from "./actions";
 
-const CURRENCIES = ["NGN", "GHS", "KES", "ZAR", "USD", "GBP", "EUR", "CAD", "AUD", "INR", "CNY", "EGP", "TZS", "UGX", "RWF", "ETB", "ZMW", "BWP", "XOF", "XAF", "MAD", "TND", "DZD"];
+const CURRENCIES = [' + $curList + '];
 const COUNTRY_CURRENCY: Record<string, string> = {
   NG: "NGN", GH: "GHS", KE: "KES", ZA: "ZAR", US: "USD", GB: "GBP", CA: "CAD", AU: "AUD",
   DE: "EUR", FR: "EUR", IT: "EUR", ES: "EUR", IE: "EUR", NL: "EUR", PT: "EUR", GR: "EUR", FI: "EUR",
@@ -57,7 +57,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
       {sp.saved && <Card className="mb-4 border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">Product saved.</Card>}
       <div className="mb-4 flex flex-wrap gap-2">
         {businesses.map((x) => (
-          <Link key={x.id} href={/dashboard/products?b=} className={buttonClasses(x.id === active.id ? "primary" : "outline", "sm")}>{x.name}</Link>
+          <Link key={x.id} href={`/dashboard/products?b=${x.id}`} className={buttonClasses(x.id === active.id ? "primary" : "outline", "sm")}>{x.name}</Link>
         ))}
       </div>
 
@@ -116,7 +116,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
               </label>
             </div>
             <button type="submit" className={buttonClasses("primary", "md")}>{editing ? "Update product" : "Add product"}</button>
-            {editing && <Link href={/dashboard/products?b=} className={buttonClasses("ghost", "md")}>Cancel edit</Link>}
+            {editing && <Link href={`/dashboard/products?b=${active.id}`} className={buttonClasses("ghost", "md")}>Cancel edit</Link>}
           </form>
         </Card>
 
@@ -135,7 +135,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
               <Badge tone={p.is_active === false ? "neutral" : "success"}>{p.is_active === false ? "hidden" : "live"}</Badge>
               <div className="flex gap-1">
                 <form action={toggleProduct}><input type="hidden" name="product_id" value={p.id} /><input type="hidden" name="active" value={p.is_active === false ? "true" : "false"} /><button aria-label="toggle" className="text-navy-500 hover:text-navy-900">{p.is_active === false ? <ToggleLeft className="size-4" /> : <ToggleRight className="size-4 text-emerald-600" />}</button></form>
-                <Link href={/dashboard/products?b=&edit=} aria-label="edit" className="text-navy-500 hover:text-navy-900"><Pencil className="size-4" /></Link>
+                <Link href={`/dashboard/products?b=${active.id}&edit=${p.id}`} aria-label="edit" className="text-navy-500 hover:text-navy-900"><Pencil className="size-4" /></Link>
                 <form action={deleteProduct}><input type="hidden" name="product_id" value={p.id} /><button aria-label="delete" className="text-navy-500 hover:text-red-600"><Trash2 className="size-4" /></button></form>
               </div>
             </Card>
