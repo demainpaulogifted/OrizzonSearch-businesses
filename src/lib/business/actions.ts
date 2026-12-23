@@ -21,9 +21,10 @@ const basicSchema = z.object({
   description: z.string().trim().max(2000).optional().or(z.literal("")),
   tagline: z.string().trim().max(140).optional().or(z.literal("")),
   slug: z.string().refine(isValidSlug, "URL must be lowercase letters, numbers and hyphens."),
-  subcategories: z.string().max(1000).optional().or(z.literal("")),
-  services: z.string().max(1000).optional().or(z.literal("")),
-  specializations: z.string().max(1000).optional().or(z.literal("")),
+  subcategories: z.array(z.string().uuid()).max(60).optional().default([]),
+  customSubcategories: z.array(z.string().trim().min(1).max(120)).max(30).optional().default([]),
+  services: z.array(z.string().trim().min(1).max(120)).max(80).optional().default([]),
+  specializations: z.array(z.string().trim().min(1).max(120)).max(80).optional().default([]),
 });
 
 const locationSchema = z.object({
@@ -328,9 +329,9 @@ export async function submitBusiness(_prev: ActionState, formData: FormData): Pr
       description: step1.data.description || null,
       tagline: step1.data.tagline || null,
       category_id: step1.data.categoryId,
-      subcategories: (step1.data.subcategories || "").split(",").map((v) => v.trim()).filter(Boolean).slice(0, 30),
-      services: (step1.data.services || "").split(",").map((v) => v.trim()).filter(Boolean).slice(0, 50),
-      specializations: (step1.data.specializations || "").split(",").map((v) => v.trim()).filter(Boolean).slice(0, 50),
+      subcategories: step1.data.customSubcategories ?? [],
+      services: step1.data.services ?? [],
+      specializations: step1.data.specializations ?? [],
       primary_phone: step1.data.phone || null,
       website: step1.data.website || null,
       logo_url: logo.url,
@@ -344,6 +345,20 @@ export async function submitBusiness(_prev: ActionState, formData: FormData): Pr
     .select("id")
     .single();
   if (bizErr || !biz) return { ok: false, message: null, error: bizErr?.message || "Failed to create business." };
+
+  const selectedSubcategoryIds = step1.data.subcategories ?? [];
+  if (selectedSubcategoryIds.length) {
+    const { error: subcategoryMapError } = await supabase
+      .from("business_subcategory_map")
+      .insert(selectedSubcategoryIds.map((subcategoryId) => ({
+        business_id: biz.id,
+        subcategory_id: subcategoryId,
+      })));
+    if (subcategoryMapError) {
+      await supabase.from("businesses").delete().eq("id", biz.id);
+      return { ok: false, message: null, error: "Could not save selected subcategories: " + subcategoryMapError.message };
+    }
+  }
 
   // Insert primary location (status independent of business status).
   const { data: loc, error: locErr } = await supabase

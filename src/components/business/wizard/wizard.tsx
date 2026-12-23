@@ -106,9 +106,10 @@ export function SubmissionWizard({
       description: initialPayload?.step1?.description ?? "",
       tagline: initialPayload?.step1?.tagline ?? "",
       slug: initialPayload?.step1?.slug ?? "",
-      subcategories: initialPayload?.step1?.subcategories ?? "",
-      services: initialPayload?.step1?.services ?? "",
-      specializations: initialPayload?.step1?.specializations ?? "",
+      subcategories: Array.isArray(initialPayload?.step1?.subcategories) ? initialPayload.step1.subcategories : [],
+      customSubcategories: Array.isArray(initialPayload?.step1?.customSubcategories) ? initialPayload.step1.customSubcategories : [],
+      services: Array.isArray(initialPayload?.step1?.services) ? initialPayload.step1.services : [],
+      specializations: Array.isArray(initialPayload?.step1?.specializations) ? initialPayload.step1.specializations : [],
     },
     step2: {
       locationName: initialPayload?.step2?.locationName ?? "",
@@ -630,6 +631,76 @@ function Step1({
   upload: (file: File) => Promise<MediaItem>;
   uploading: boolean;
 }) {
+  const [availableSubcategories, setAvailableSubcategories] = useState<{ id: string; name: string }[]>([]);
+  const [availableServices, setAvailableServices] = useState<{ id: string; name: string }[]>([]);
+  const [taxonomyLoading, setTaxonomyLoading] = useState(false);
+  const [serviceLoading, setServiceLoading] = useState(false);
+  const [newSubcategory, setNewSubcategory] = useState("");
+  const [newService, setNewService] = useState("");
+  const [newSpecialization, setNewSpecialization] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!form.categoryId) {
+      setAvailableSubcategories([]);
+      return;
+    }
+    (async () => {
+      setTaxonomyLoading(true);
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from("business_subcategories")
+        .select("id,name")
+        .eq("category_id", form.categoryId)
+        .order("sort_order");
+      if (!cancelled) {
+        setAvailableSubcategories(error ? [] : (data ?? []));
+        setTaxonomyLoading(false);
+        if (error) push("Could not load subcategories: " + error.message, "error");
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [form.categoryId, push]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const selected = Array.isArray(form.subcategories) ? form.subcategories : [];
+    if (!selected.length) {
+      setAvailableServices([]);
+      return;
+    }
+    (async () => {
+      setServiceLoading(true);
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from("service_presets")
+        .select("id,name")
+        .in("subcategory_id", selected)
+        .order("name");
+      if (!cancelled) {
+        setAvailableServices(error ? [] : (data ?? []));
+        setServiceLoading(false);
+        if (error) push("Could not load services: " + error.message, "error");
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [form.subcategories, push]);
+
+  function toggleTaxonomy(field: "subcategories" | "services" | "specializations", value: string) {
+    const current = Array.isArray(form[field]) ? form[field] : [];
+    set({ ...form, [field]: current.includes(value) ? current.filter((v: string) => v !== value) : [...current, value] });
+  }
+
+  function addCustomValue(field: "customSubcategories" | "services" | "specializations", value: string, clear: (v: string) => void) {
+    const clean = value.trim();
+    if (!clean) return;
+    const current = Array.isArray(form[field]) ? form[field] : [];
+    if (!current.some((v: string) => v.toLowerCase() === clean.toLowerCase())) {
+      set({ ...form, [field]: [...current, clean] });
+    }
+    clear("");
+  }
+
   async function pickImage(
     file: File | undefined,
     setter: (v: MediaItem | null) => void,
@@ -702,7 +773,7 @@ function Step1({
             id="categoryId"
             required
             value={form.categoryId}
-            onChange={(e) => set({ ...form, categoryId: e.target.value })}
+            onChange={(e) => set({ ...form, categoryId: e.target.value, subcategories: [], customSubcategories: [], services: [], specializations: [] })}
           >
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
@@ -711,15 +782,73 @@ function Step1({
             ))}
           </Select>
         </Field>
-        <Field label="Subcategories" htmlFor="subcategories">
-          <Input id="subcategories" value={form.subcategories ?? ""} onChange={(e) => set({ ...form, subcategories: e.target.value })} placeholder="e.g. Restaurants, Catering, Bakery" />
-        </Field>
-        <Field label="Services offered" htmlFor="services">
-          <Input id="services" value={form.services ?? ""} onChange={(e) => set({ ...form, services: e.target.value })} placeholder="e.g. Delivery, Repairs, Installation" />
-        </Field>
-        <Field label="Specializations" htmlFor="specializations">
-          <Input id="specializations" value={form.specializations ?? ""} onChange={(e) => set({ ...form, specializations: e.target.value })} placeholder="e.g. Wedding catering, Industrial maintenance" />
-        </Field>
+        <div className="md:col-span-2 space-y-5 rounded-xl border border-slate-200 p-4">
+          <div>
+            <h3 className="font-bold text-navy-900">Subcategories</h3>
+            <p className="mb-3 text-sm text-slate-500">Select all that describe this business.</p>
+            {taxonomyLoading ? <p className="text-sm text-slate-500">Loading subcategories...</p> : (
+              <div className="grid gap-2 sm:grid-cols-2">
+                {availableSubcategories.map((item) => (
+                  <label key={item.id} className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 p-3">
+                    <input type="checkbox" checked={(form.subcategories ?? []).includes(item.id)} onChange={() => toggleTaxonomy("subcategories", item.id)} className="h-4 w-4 accent-blue-600" />
+                    <span>{item.name}</span>
+                  </label>
+                ))}
+              </div>
+            )}
+            {!taxonomyLoading && availableSubcategories.length === 0 && <p className="text-sm text-slate-500">No preset subcategories are available for this category yet.</p>}
+            <div className="mt-3 flex gap-2">
+              <Input value={newSubcategory} onChange={(e) => setNewSubcategory(e.target.value)} placeholder="Add another subcategory" />
+              <Button type="button" onClick={() => addCustomValue("customSubcategories", newSubcategory, setNewSubcategory)}>Add</Button>
+            </div>
+            {(form.customSubcategories ?? []).map((item: string) => (
+              <label key={item} className="mt-2 flex items-center gap-2 text-sm">
+                <input type="checkbox" checked onChange={() => set({ ...form, customSubcategories: form.customSubcategories.filter((v: string) => v !== item) })} className="h-4 w-4 accent-blue-600" />
+                {item} <span className="text-slate-400">(custom)</span>
+              </label>
+            ))}
+          </div>
+
+          <div className="border-t border-slate-200 pt-4">
+            <h3 className="font-bold text-navy-900">Services offered</h3>
+            <p className="mb-3 text-sm text-slate-500">Choose multiple services or add your own.</p>
+            {serviceLoading ? <p className="text-sm text-slate-500">Loading services...</p> : (
+              <div className="grid gap-2 sm:grid-cols-2">
+                {availableServices.map((item) => (
+                  <label key={item.id} className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 p-3">
+                    <input type="checkbox" checked={(form.services ?? []).includes(item.name)} onChange={() => toggleTaxonomy("services", item.name)} className="h-4 w-4 accent-blue-600" />
+                    <span>{item.name}</span>
+                  </label>
+                ))}
+              </div>
+            )}
+            <div className="mt-3 flex gap-2">
+              <Input value={newService} onChange={(e) => setNewService(e.target.value)} placeholder="Add another service" />
+              <Button type="button" onClick={() => addCustomValue("services", newService, setNewService)}>Add</Button>
+            </div>
+            {(form.services ?? []).filter((item: string) => !availableServices.some((preset) => preset.name === item)).map((item: string) => (
+              <label key={item} className="mt-2 flex items-center gap-2 text-sm">
+                <input type="checkbox" checked onChange={() => toggleTaxonomy("services", item)} className="h-4 w-4 accent-blue-600" />
+                {item} <span className="text-slate-400">(custom)</span>
+              </label>
+            ))}
+          </div>
+
+          <div className="border-t border-slate-200 pt-4">
+            <h3 className="font-bold text-navy-900">Specializations</h3>
+            <p className="mb-3 text-sm text-slate-500">Add as many specializations as you need.</p>
+            <div className="flex gap-2">
+              <Input value={newSpecialization} onChange={(e) => setNewSpecialization(e.target.value)} placeholder="e.g. Wedding catering, Industrial maintenance" />
+              <Button type="button" onClick={() => addCustomValue("specializations", newSpecialization, setNewSpecialization)}>Add</Button>
+            </div>
+            {(form.specializations ?? []).map((item: string) => (
+              <label key={item} className="mt-2 flex items-center gap-2 text-sm">
+                <input type="checkbox" checked onChange={() => toggleTaxonomy("specializations", item)} className="h-4 w-4 accent-blue-600" />
+                {item}
+              </label>
+            ))}
+          </div>
+        </div>
         <Field label="Primary phone" htmlFor="phone">
           <Input
             id="phone"
