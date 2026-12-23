@@ -1,14 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { BadgeCheck, ChevronDown, ChevronUp, Clock, Star } from "lucide-react";
 import { BusinessGallery } from "@/components/gallery/business-gallery";
 import type { GalleryImage } from "@/components/gallery/lightbox";
+import { hoursAre247, type HourRow } from "@/lib/hours";
 
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-
-type HourRow = { weekday: number; opens_at: string | null; closes_at: string | null; is_closed: boolean };
+const WD_INDEX: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
 
 function formatTime(t: string | null) {
   if (!t) return "";
@@ -18,32 +18,34 @@ function formatTime(t: string | null) {
   return hr + ":" + String(m).padStart(2, "0") + " " + ampm;
 }
 
-function openStatus(hours: HourRow[]) {
+// Evaluate open/closed in the business timezone (Africa/Lagos), on the client only,
+// so SSR (UTC on Vercel) can never disagree with hydration.
+function openStatus(hours: HourRow[], timeZone = "Africa/Lagos") {
   if (!hours.length) return null;
-  const now = new Date();
-  const wd = now.getDay();
+  if (hoursAre247(hours)) return { label: "Open 24 hours", detail: null as string | null };
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone, weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false,
+  }).formatToParts(new Date());
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  const wd = WD_INDEX[get("weekday")] ?? 0;
+  const mins = (Number(get("hour")) % 24) * 60 + Number(get("minute"));
   const h = hours.find((x) => x.weekday === wd);
-  if (!h || h.is_closed || !h.opens_at || !h.closes_at) {
-    return { label: "Closed", detail: null as string | null };
-  }
+  if (!h || h.is_closed || !h.opens_at || !h.closes_at) return { label: "Closed", detail: null as string | null };
+  const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  const open = toMin(h.opens_at), close = toMin(h.closes_at);
+  if (mins < open) return { label: "Closed", detail: "Opens " + formatTime(h.opens_at) };
+  if (mins >= close) return { label: "Closed", detail: null as string | null };
   return { label: "Open", detail: "Closes " + formatTime(h.closes_at) };
 }
 
 export function MapsStyleHeader({
   name, logoUrl, coverUrl, verified, categoryName, city, stateRegion,
-  rating, reviewCount, googleRating, googleReviewCount,
+  rating, reviewCount, googleRating, googleReviewCount, is247, claimed,
 }: {
-  name: string;
-  logoUrl: string | null;
-  coverUrl: string | null;
-  verified: boolean;
-  categoryName: string | null;
-  city: string | null;
-  stateRegion: string | null;
-  rating: number;
-  reviewCount: number;
-  googleRating: number | null;
-  googleReviewCount: number | null;
+  name: string; logoUrl: string | null; coverUrl: string | null; verified: boolean;
+  categoryName: string | null; city: string | null; stateRegion: string | null;
+  rating: number; reviewCount: number; googleRating: number | null; googleReviewCount: number | null;
+  is247?: boolean; claimed?: boolean;
 }) {
   const displayRating = rating > 0 ? rating : googleRating;
   const displayCount = reviewCount > 0 ? reviewCount : googleReviewCount;
@@ -77,23 +79,35 @@ export function MapsStyleHeader({
         {displayRating != null && Number(displayRating) > 0 && (
           <div className="mt-1 flex flex-wrap items-center gap-1 text-sm text-navy-700">
             <span className="font-semibold tabular-nums">{Number(displayRating).toFixed(1)}</span>
-            <span className="inline-flex text-amber-500">
+            <span className="inline-flex text-accent-400">
               {Array.from({ length: 5 }).map((_, i) => (
-                <Star
-                  key={i}
-                  className={"size-3.5 " + (i < Math.round(Number(displayRating)) ? "fill-amber-400 text-amber-400" : "text-navy-300")}
-                />
+                <Star key={i} className={"size-3.5 " + (i < Math.round(Number(displayRating)) ? "fill-accent-400 text-accent-400" : "text-navy-100")} />
               ))}
             </span>
             {displayCount != null && displayCount > 0 && (
-              <span className="text-navy-500">({displayCount})</span>
+              <span className="text-navy-500">({displayCount} {displayCount === 1 ? "review" : "reviews"})</span>
             )}
           </div>
         )}
 
         <p className="mt-0.5 text-sm text-navy-600">
-          {[categoryName, place].filter(Boolean).join(" Â· ")}
+          {[categoryName, place].filter(Boolean).join(" \u00B7 ")}
         </p>
+
+        {(is247 || claimed) && (
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            {is247 && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+                <Clock className="size-3" /> Open 24 hours
+              </span>
+            )}
+            {claimed && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-soft px-2.5 py-1 text-xs font-semibold text-navy-600">
+                <BadgeCheck className="size-3 text-primary-600" /> Claimed by owner
+              </span>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -110,19 +124,22 @@ export function MapsStylePhotos({ images }: { images: GalleryImage[] }) {
 
 export function MapsStyleInfoHours({
   verified, claimStatus, hours,
-}: {
-  verified: boolean;
-  claimStatus: string | null;
-  hours: HourRow[];
-}) {
+}: { verified: boolean; claimStatus: string | null; hours: HourRow[] }) {
   const [open, setOpen] = useState(true);
-  const status = openStatus(hours);
+  const [status, setStatus] = useState<{ label: string; detail: string | null } | null>(null);
   const claimed = claimStatus === "claimed" || claimStatus === "verified" || verified;
+
+  useEffect(() => {
+    const tick = () => setStatus(openStatus(hours));
+    tick();
+    const t = setInterval(tick, 60000);
+    return () => clearInterval(t);
+  }, [hours]);
 
   return (
     <section className="px-4 pt-5">
       <div className="flex items-center justify-between">
-        <h2 className="text-base font-bold text-navy-900">Info</h2>
+        <h2 className="text-base font-bold text-navy-900">Hours</h2>
         {verified && (
           <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
             <span className="inline-flex size-4 items-center justify-center rounded-full bg-emerald-100">
@@ -132,23 +149,21 @@ export function MapsStyleInfoHours({
           </span>
         )}
       </div>
-      {claimed && (
-        <p className="mt-1 text-sm text-navy-600">Claimed and verified by the business</p>
-      )}
+      {claimed && <p className="mt-1 text-sm text-navy-600">Claimed and verified by the business</p>}
 
       {status && (
         <button type="button" onClick={() => setOpen((v) => !v)} className="mt-3 flex w-full items-center justify-between text-left">
           <span className="text-sm">
-            <span className={status.label === "Open" ? "font-semibold text-emerald-700" : "font-semibold text-red-600"}>
+            <span className={status.label.startsWith("Open") ? "font-semibold text-emerald-700" : "font-semibold text-red-600"}>
               {status.label}
             </span>
-            {status.detail && <span className="text-navy-600"> Â· {status.detail}</span>}
+            {status.detail && <span className="text-navy-600"> {"\u00B7"} {status.detail}</span>}
           </span>
           {open ? <ChevronUp className="size-4 text-navy-500" /> : <ChevronDown className="size-4 text-navy-500" />}
         </button>
       )}
 
-      {open && hours.length > 0 && (
+      {open && hours.length > 0 && !hoursAre247(hours) && (
         <div className="mt-2 space-y-1.5">
           {DAY_NAMES.map((day, i) => {
             const h = hours.find((x) => x.weekday === i);

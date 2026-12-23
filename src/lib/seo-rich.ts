@@ -99,7 +99,7 @@ export function richBusinessJsonLd(i: {
   if (i.publicEmails && i.publicEmails.length) {
     node.contactPoint = i.publicEmails.map((e) => ({ "@type": "ContactPoint", contactType: "customer service", email: e }));
   }
-  if (i.reviewCount > 0) node.aggregateRating = { "@type": "AggregateRating", ratingValue: i.rating, reviewCount: i.reviewCount, bestRating: 5, worstRating: 1 };
+  if (i.reviewCount > 0 && i.rating > 0) node.aggregateRating = { "@type": "AggregateRating", ratingValue: i.rating, reviewCount: i.reviewCount, bestRating: 5, worstRating: 1 };
   if (i.reviews.length) node.review = i.reviews.map((r) => ({
     "@type": "Review",
     author: { "@type": "Person", name: r.author },
