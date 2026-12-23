@@ -23,6 +23,12 @@ import { ClaimCta } from "@/components/profile/claim-cta";
 import { ContactCard } from "@/components/profile/contact-card";
 import { MobileActionBar } from "@/components/profile/mobile-action-bar";
 import { SimilarBusinesses } from "@/components/profile/similar-businesses";
+import { ProductCard } from "@/components/profile/product-card";
+import { ClickTracker } from "@/components/profile/click-tracker";
+import { EventsBlock } from "@/components/profile/events-block";
+import { LocationsBlock } from "@/components/profile/locations-block";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { headers } from "next/headers";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -167,6 +173,13 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
   if (!previewMode) {
     await recordEvent({ businessId: b.id, eventType: "view", request: { ip: null, userAgent: null }, referrer: null });
   }
+  try {
+    const h = await headers();
+    const admin = createAdminClient();
+    let refDomain: string | null = null;
+    try { const r = h.get("referer"); refDomain = r ? new URL(r).hostname : null; } catch {}
+    await admin.from("profile_events").insert({ business_id: b.id, event_type: "view", country: h.get("x-vercel-ip-country"), region: h.get("x-vercel-ip-country-region"), city: h.get("x-vercel-ip-city"), referrer: refDomain });
+  } catch {}
 
   const galleryImages = [
     ...(media ?? []).map((m: any) => ({ src: m.public_url, alt: m.title ?? b.name, caption: m.caption })),
@@ -223,6 +236,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }} />
       <link rel="canonical" href={siteUrl(`/${b.slug}`)} />
       <MarkSeen slug={b.slug} />
+      <ClickTracker businessId={b.id} />
 
       <div className="border-b border-line bg-soft">
         <div className="mx-auto max-w-7xl px-4 py-3 text-xs text-navy-600 lg:px-6">
@@ -261,6 +275,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
             />
             <div className="px-4 pt-4 pb-2">
               <ProfileActions businessId={b.id} slug={b.slug} phone={b.primary_phone} website={b.website} saved={isSaved} following={isFollowing} lat={loc?.latitude ?? null} lng={loc?.longitude ?? null} />
+            {whatsapp && (<a href={`https://wa.me/${whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer" className={buttonClasses("primary", "sm", "mt-2")}>WhatsApp</a>)}
             </div>
             {keywords.length > 0 && (
               <div className="flex flex-wrap gap-1.5 px-4 pb-4 pt-2">
@@ -317,8 +332,8 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
             <section id="products" className="scroll-mt-20">
               <h2 className="mb-3 text-sm font-extrabold text-navy-900">Products &amp; Deals</h2>
               <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-                {(products ?? []).map((p: any) => (
-                  <Card key={p.id} className="overflow-hidden">
+                {(products ?? []).map((p: any) => (<ProductCard key={p.id} p={p} whatsapp={whatsapp} />))}
+                {false && (<Card className="overflow-hidden">
                     {p.image_url && (
                       <div className="relative h-24">
                         <Image src={p.image_url} alt={p.title} fill className="object-cover" sizes="(max-width:768px) 50vw, 25vw" />
@@ -410,10 +425,13 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
             </section>
           )}
 
+          <EventsBlock businessId={b.id} />
+          <LocationsBlock businessId={b.id} primaryId={loc?.id ?? null} />
           <SimilarBusinesses businessId={b.id} categorySlug={(b.category as any)?.slug ?? null} categoryName={(b.category as any)?.name ?? null} />
         </div>
 
         <aside className="hidden space-y-4 lg:block" aria-label="Business sidebar">
+          <Card className="p-4"><Link href="/map" className={buttonClasses("outline", "sm", "w-full")}>Explore businesses on the map</Link></Card>
           <Card className="p-5">
             <p className="mb-3 text-sm font-extrabold text-navy-900">Contact</p>
             <ContactCard {...contactProps} />
