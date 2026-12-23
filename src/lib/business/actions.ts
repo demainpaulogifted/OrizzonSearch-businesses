@@ -21,6 +21,9 @@ const basicSchema = z.object({
   description: z.string().trim().max(2000).optional().or(z.literal("")),
   tagline: z.string().trim().max(140).optional().or(z.literal("")),
   slug: z.string().refine(isValidSlug, "URL must be lowercase letters, numbers and hyphens."),
+  subcategories: z.string().max(1000).optional().or(z.literal("")),
+  services: z.string().max(1000).optional().or(z.literal("")),
+  specializations: z.string().max(1000).optional().or(z.literal("")),
 });
 
 const locationSchema = z.object({
@@ -325,6 +328,9 @@ export async function submitBusiness(_prev: ActionState, formData: FormData): Pr
       description: step1.data.description || null,
       tagline: step1.data.tagline || null,
       category_id: step1.data.categoryId,
+      subcategories: (step1.data.subcategories || "").split(",").map((v) => v.trim()).filter(Boolean).slice(0, 30),
+      services: (step1.data.services || "").split(",").map((v) => v.trim()).filter(Boolean).slice(0, 50),
+      specializations: (step1.data.specializations || "").split(",").map((v) => v.trim()).filter(Boolean).slice(0, 50),
       primary_phone: step1.data.phone || null,
       website: step1.data.website || null,
       logo_url: logo.url,

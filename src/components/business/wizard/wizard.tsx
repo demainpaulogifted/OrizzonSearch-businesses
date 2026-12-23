@@ -106,6 +106,9 @@ export function SubmissionWizard({
       description: initialPayload?.step1?.description ?? "",
       tagline: initialPayload?.step1?.tagline ?? "",
       slug: initialPayload?.step1?.slug ?? "",
+      subcategories: initialPayload?.step1?.subcategories ?? "",
+      services: initialPayload?.step1?.services ?? "",
+      specializations: initialPayload?.step1?.specializations ?? "",
     },
     step2: {
       locationName: initialPayload?.step2?.locationName ?? "",
@@ -707,6 +710,15 @@ function Step1({
               </option>
             ))}
           </Select>
+        </Field>
+        <Field label="Subcategories" htmlFor="subcategories">
+          <Input id="subcategories" value={form.subcategories ?? ""} onChange={(e) => set({ ...form, subcategories: e.target.value })} placeholder="e.g. Restaurants, Catering, Bakery" />
+        </Field>
+        <Field label="Services offered" htmlFor="services">
+          <Input id="services" value={form.services ?? ""} onChange={(e) => set({ ...form, services: e.target.value })} placeholder="e.g. Delivery, Repairs, Installation" />
+        </Field>
+        <Field label="Specializations" htmlFor="specializations">
+          <Input id="specializations" value={form.specializations ?? ""} onChange={(e) => set({ ...form, specializations: e.target.value })} placeholder="e.g. Wedding catering, Industrial maintenance" />
         </Field>
         <Field label="Primary phone" htmlFor="phone">
           <Input
