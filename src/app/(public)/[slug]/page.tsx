@@ -26,6 +26,7 @@ import { ProductCard } from "@/components/profile/product-card";
 import { ClickTracker } from "@/components/profile/click-tracker";
 import { EventsBlock } from "@/components/profile/events-block";
 import { LocationsBlock } from "@/components/profile/locations-block";
+import { SubcategoryChips, getSubcategoryNames } from "@/components/profile/subcategory-chips";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { headers } from "next/headers";
 
@@ -118,6 +119,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
   const whatsapp: string | null = (extras as any)?.whatsapp ?? null;
   const foundedYear: number | null = (extras as any)?.founded_year ?? null;
   const highlights: string[] = Array.isArray((extras as any)?.highlights) ? (extras as any).highlights : [];
+  const subcatNames = await getSubcategoryNames(b.id);
 
   const { data: products } = await supabase
     .from("products").select("*").eq("business_id", b.id).eq("is_active", true).order("sort_order");
@@ -196,7 +198,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
     publicPhones: Array.isArray(b.public_phones) ? b.public_phones : [],
     publicEmails: Array.isArray(b.public_emails) ? b.public_emails : [],
     googleMapsUrl: b.google_maps_url ?? null,
-    keywords, sameAs: social.map((s: any) => s.url),
+    keywords: [...keywords, ...subcatNames], sameAs: social.map((s: any) => s.url),
     rating: avgRating, reviewCount: totalRatings,
     reviews: reviewRows.slice(0, 5).map((r) => ({ author: r.author?.[0]?.full_name ?? "Reviewer", rating: r.rating, title: r.title, body: r.body, date: r.created_at })),
     hours: hours.map((h: any) => ({ weekday: h.weekday, opensAt: h.opens_at, closesAt: h.closes_at, isClosed: h.is_closed })),
@@ -287,6 +289,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
 
           <ProfileTabs tabs={tabs} />
 
+          <SubcategoryChips businessId={b.id} />
           <AtAGlance foundedYear={foundedYear} highlights={highlights} />
 
           {b.description && (
