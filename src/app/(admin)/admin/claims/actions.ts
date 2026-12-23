@@ -6,7 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 async function requireAdmin() {
   const user = await getCurrentUser();
-  if (!(await getIsAdmin(user))) throw new Error("Forbidden");
+  if (!user || !(await getIsAdmin(user))) throw new Error("Forbidden");
   return user;
 }
 

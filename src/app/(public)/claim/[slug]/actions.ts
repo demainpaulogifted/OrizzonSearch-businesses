@@ -8,7 +8,7 @@ import { getCurrentUser } from "@/lib/auth/guards";
 export async function submitClaim(formData: FormData) {
   const slug = String(formData.get("slug") ?? "");
   const back = `/claim/${slug}`;
-  const fail = (msg: string) => redirect(`${back}?error=${encodeURIComponent(msg)}`);
+  const fail: (msg: string) => never = (msg: string) => redirect(`${back}?error=${encodeURIComponent(msg)}`);
 
   const user = await getCurrentUser();
   if (!user) redirect(`/login?next=${back}`);

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Image from "next/image";
 import Link from "next/link";
 import { MessageSquare } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -333,24 +332,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
               <h2 className="mb-3 text-sm font-extrabold text-navy-900">Products &amp; Deals</h2>
               <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
                 {(products ?? []).map((p: any) => (<ProductCard key={p.id} p={p} whatsapp={whatsapp} />))}
-                {false && (<Card className="overflow-hidden">
-                    {p.image_url && (
-                      <div className="relative h-24">
-                        <Image src={p.image_url} alt={p.title} fill className="object-cover" sizes="(max-width:768px) 50vw, 25vw" />
-                      </div>
-                    )}
-                    <div className="p-3">
-                      <p className="line-clamp-1 text-sm font-bold text-navy-900">{p.title}</p>
-                      {typeof p.price === "number" && p.price > 0 && (
-                        <p className="mt-0.5 text-xs font-semibold text-brand-700">{p.currency_code ?? ""} {p.price.toLocaleString()}</p>
-                      )}
-                      {p.description && <p className="mt-1 line-clamp-2 text-xs text-navy-600">{p.description}</p>}
-                      {p.external_link && (
-                        <a href={p.external_link} target="_blank" rel="noopener noreferrer" className={buttonClasses("primary", "sm", "mt-2")}>View deal</a>
-                      )}
-                    </div>
-                  </Card>
-                ))}
+
               </div>
             </section>
           )}
