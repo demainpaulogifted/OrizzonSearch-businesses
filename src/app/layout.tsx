@@ -42,10 +42,12 @@ export const viewport: Viewport = {
   themeColor: "#0b1f3a",
 };
 
+import { CardNavigation } from "@/components/business/card-navigation";
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={inter.variable}>
       <body className="font-sans">
+      <CardNavigation />
         <ToastProvider>
           <div className="flex min-h-dvh flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
             <SiteHeader />

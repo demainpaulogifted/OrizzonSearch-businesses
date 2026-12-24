@@ -70,3 +70,10 @@ body {
     flex: 1 1 8rem;
   }
 }
+
+/* OZ whole-card navigation + clearer View Business (no card markup edits) */
+[data-oz-card]{cursor:pointer;position:relative;}
+[data-oz-card]:focus-visible{outline:2px solid #7c3aed;outline-offset:2px;}
+[data-oz-vb]{font-weight:700;color:#6d28d9;}
+[data-oz-vb]::after{content:" \2192";}
+[data-oz-vb]:hover{text-decoration:underline;}
