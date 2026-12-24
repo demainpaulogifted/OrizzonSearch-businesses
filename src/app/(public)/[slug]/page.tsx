@@ -261,8 +261,8 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
       )}
 
       <div className="mx-auto max-w-7xl px-4 pt-6 pb-24 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8 lg:px-6 lg:pb-8">
-        <div className="space-y-6">
-          <div id="overview" className="scroll-mt-20 -mx-4 overflow-hidden bg-white sm:mx-0 sm:rounded-2xl sm:border sm:border-line">
+        <div className="space-y-6 pb-24 lg:pb-0">
+          <div id="overview" className="scroll-mt-28 -mx-4 overflow-hidden bg-white sm:mx-0 sm:rounded-2xl sm:border sm:border-line">
             <MapsStyleHeader
               name={b.name} logoUrl={b.logo_url} coverUrl={b.cover_image_url}
               verified={b.verification_status === "verified" && hasVerifiedBadge === true}
@@ -292,7 +292,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
           <AtAGlance foundedYear={foundedYear} highlights={highlights} />
 
           {(b.description || b.tagline) && (
-            <section id="about" className="scroll-mt-20">
+            <section id="about" className="scroll-mt-28">
               <h2 className="mb-2 text-sm font-extrabold text-navy-900">About</h2>
               <p className="whitespace-pre-line text-sm leading-6 text-navy-700">{b.description || b.tagline}</p>
             </section>
@@ -317,7 +317,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
           
 
           {hasServices && (
-            <section id="services" className="scroll-mt-20 space-y-4">
+            <section id="services" className="scroll-mt-28 space-y-4">
               {Array.isArray(b.services) && b.services.length > 0 && (
                 <div>
                   <h2 className="mb-2 text-sm font-extrabold text-navy-900">Services &amp; Specialisations</h2>
@@ -344,7 +344,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
           
 
           {hasProducts && (
-            <section id="products" className="scroll-mt-20">
+            <section id="products" className="scroll-mt-28">
               <h2 className="mb-3 text-sm font-extrabold text-navy-900">Products &amp; Deals</h2>
               <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
                 {(products ?? []).map((p: any) => (<ProductCard key={p.id} p={p} whatsapp={whatsapp} />))}
@@ -354,14 +354,14 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
           )}
 
           {galleryImages.length > 0 && (
-            <section id="photos" className="scroll-mt-20 -mx-4 sm:mx-0">
+            <section id="photos" className="scroll-mt-28 -mx-4 sm:mx-0">
               <MapsStylePhotos images={galleryImages} />
             </section>
           )}
 
           
 
-          <section id="reviews" className="scroll-mt-20">
+          <section id="reviews" className="scroll-mt-28">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="flex items-center gap-1 text-sm font-extrabold text-navy-900">
                 <MessageSquare className="size-4 text-primary-600" /> Reviews ({totalRatings})

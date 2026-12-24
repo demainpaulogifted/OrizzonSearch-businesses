@@ -16,7 +16,7 @@ export function ProfileTabs({ tabs }: { tabs: ProfileTab[] }) {
   }, [tabs]);
   if (tabs.length < 2) return null;
   return (
-    <nav aria-label="Profile sections" className="no-scrollbar sticky top-0 z-30 -mx-4 overflow-x-auto border-b border-line bg-white/95 backdrop-blur sm:mx-0">
+    <nav aria-label="Profile sections" className="no-scrollbar sticky top-16 z-30 -mx-4 overflow-x-auto border-b border-line bg-white/95 backdrop-blur sm:mx-0">
       <div className="flex gap-1 px-4 sm:px-0">
         {tabs.map((t) => (
           <a key={t.id} href={`#${t.id}`} onClick={() => setActive(t.id)}
