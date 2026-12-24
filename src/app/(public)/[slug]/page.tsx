@@ -119,6 +119,8 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
   const foundedYear: number | null = (extras as any)?.founded_year ?? null;
   const highlights: string[] = Array.isArray((extras as any)?.highlights) ? (extras as any).highlights : [];
   const subcatNames = await getSubcategoryNames(b.id);
+  const { data: descExtras } = await supabase.from("businesses").select("about, long_description, summary, business_description").eq("id", b.id).maybeSingle();
+  const profileDescription: string | null = (b.description as string | null) || (b.tagline as string | null) || (b.meta_description as string | null) || ((descExtras as any)?.about ?? null) || ((descExtras as any)?.long_description ?? null) || ((descExtras as any)?.summary ?? null) || ((descExtras as any)?.business_description ?? null);
 
   const { data: products } = await supabase
     .from("products").select("*").eq("business_id", b.id).eq("is_active", true).order("sort_order");
@@ -216,7 +218,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
   const hasServices = (Array.isArray(b.services) && b.services.length > 0) || (Array.isArray(b.industries) && b.industries.length > 0);
   const tabs: ProfileTab[] = [
     { id: "overview", label: "Overview" },
-    ...((b.description || b.tagline) ? [{ id: "about", label: "About" }] : []),
+    ...(profileDescription ? [{ id: "about", label: "About" }] : []),
     ...(hasServices ? [{ id: "services", label: "Services" }] : []),
     ...(hasProducts ? [{ id: "products", label: "Products" }] : []),
     ...(galleryImages.length ? [{ id: "photos", label: "Photos" }] : []),
@@ -271,7 +273,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
               rating={avgRating} reviewCount={totalRatings}
               googleRating={b.google_rating ? Number(b.google_rating) : null}
               googleReviewCount={b.google_review_count ? Number(b.google_review_count) : null}
-              is247={is247} claimed={claimed} summary={b.tagline || (b.description ? String(b.description).split(". ")[0].slice(0, 180) : null)}
+              is247={is247} claimed={claimed} summary={profileDescription ? String(profileDescription).split(". ")[0].slice(0, 180) : null}
             />
             <div className="px-4 pt-4 pb-2">
               <ProfileActions businessId={b.id} slug={b.slug} phone={b.primary_phone} website={b.website} saved={isSaved} following={isFollowing} lat={loc?.latitude ?? null} lng={loc?.longitude ?? null} />
@@ -294,7 +296,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
           {(b.description || b.tagline) && (
             <section id="about" className="scroll-mt-28">
               <h2 className="mb-2 text-sm font-extrabold text-navy-900">About</h2>
-              <p className="whitespace-pre-line text-sm leading-6 text-navy-700">{b.description || b.tagline}</p>
+              <p className="whitespace-pre-line text-sm leading-6 text-navy-700">{profileDescription}</p>
             </section>
           )}
 
