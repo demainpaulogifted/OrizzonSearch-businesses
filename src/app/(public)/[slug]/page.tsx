@@ -20,7 +20,6 @@ import { AtAGlance } from "@/components/profile/at-a-glance";
 import { RatingSummary } from "@/components/profile/rating-summary";
 import { ClaimCta } from "@/components/profile/claim-cta";
 import { ContactCard } from "@/components/profile/contact-card";
-import { MobileActionBar } from "@/components/profile/mobile-action-bar";
 import { SimilarBusinesses } from "@/components/profile/similar-businesses";
 import { ProductCard } from "@/components/profile/product-card";
 import { ClickTracker } from "@/components/profile/click-tracker";
@@ -438,7 +437,6 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
         </aside>
       </div>
 
-      <MobileActionBar name={b.name} phone={b.primary_phone} website={b.website} whatsapp={whatsapp} lat={loc?.latitude ?? null} lng={loc?.longitude ?? null} />
     </>
   );
 }
