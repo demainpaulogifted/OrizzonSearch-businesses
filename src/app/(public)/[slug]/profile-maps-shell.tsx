@@ -40,12 +40,12 @@ function openStatus(hours: HourRow[], timeZone = "Africa/Lagos") {
 
 export function MapsStyleHeader({
   name, logoUrl, coverUrl, verified, categoryName, city, stateRegion,
-  rating, reviewCount, googleRating, googleReviewCount, is247, claimed,
+  rating, reviewCount, googleRating, googleReviewCount, is247, claimed, summary,
 }: {
   name: string; logoUrl: string | null; coverUrl: string | null; verified: boolean;
   categoryName: string | null; city: string | null; stateRegion: string | null;
   rating: number; reviewCount: number; googleRating: number | null; googleReviewCount: number | null;
-  is247?: boolean; claimed?: boolean;
+  is247?: boolean; claimed?: boolean; summary?: string | null;
 }) {
   const displayRating = rating > 0 ? rating : googleRating;
   const displayCount = reviewCount > 0 ? reviewCount : googleReviewCount;
@@ -93,6 +93,10 @@ export function MapsStyleHeader({
         <p className="mt-0.5 text-sm text-navy-600">
           {[categoryName, place].filter(Boolean).join(" \u00B7 ")}
         </p>
+
+        {summary && (
+          <p className="mt-2 text-sm leading-6 text-navy-700">{summary}</p>
+        )}
 
         {(is247 || claimed) && (
           <div className="mt-2 flex flex-wrap items-center gap-2">

@@ -216,11 +216,11 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
   const hasServices = (Array.isArray(b.services) && b.services.length > 0) || (Array.isArray(b.industries) && b.industries.length > 0);
   const tabs: ProfileTab[] = [
     { id: "overview", label: "Overview" },
+    ...((b.description || b.tagline) ? [{ id: "about", label: "About" }] : []),
     ...(hasServices ? [{ id: "services", label: "Services" }] : []),
     ...(hasProducts ? [{ id: "products", label: "Products" }] : []),
     ...(galleryImages.length ? [{ id: "photos", label: "Photos" }] : []),
     { id: "reviews", label: "Reviews" },
-    ...(b.description ? [{ id: "about", label: "About" }] : []),
   ];
   const contactProps = {
     phone: b.primary_phone as string | null, publicPhones, publicEmails,
@@ -271,7 +271,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
               rating={avgRating} reviewCount={totalRatings}
               googleRating={b.google_rating ? Number(b.google_rating) : null}
               googleReviewCount={b.google_review_count ? Number(b.google_review_count) : null}
-              is247={is247} claimed={claimed}
+              is247={is247} claimed={claimed} summary={b.tagline || (b.description ? String(b.description).split(". ")[0].slice(0, 180) : null)}
             />
             <div className="px-4 pt-4 pb-2">
               <ProfileActions businessId={b.id} slug={b.slug} phone={b.primary_phone} website={b.website} saved={isSaved} following={isFollowing} lat={loc?.latitude ?? null} lng={loc?.longitude ?? null} />
@@ -290,6 +290,13 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
 
           <SubcategoryChips businessId={b.id} />
           <AtAGlance foundedYear={foundedYear} highlights={highlights} />
+
+          {(b.description || b.tagline) && (
+            <section id="about" className="scroll-mt-20">
+              <h2 className="mb-2 text-sm font-extrabold text-navy-900">About</h2>
+              <p className="whitespace-pre-line text-sm leading-6 text-navy-700">{b.description || b.tagline}</p>
+            </section>
+          )}
 
           <section className="rounded-xl border border-line bg-white p-4 lg:hidden">
             <h2 className="mb-3 text-sm font-extrabold text-navy-900">Contact</h2>
