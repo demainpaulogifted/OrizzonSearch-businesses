@@ -292,12 +292,23 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
           <SubcategoryChips businessId={b.id} />
           <AtAGlance foundedYear={foundedYear} highlights={highlights} />
 
-          {b.description && (
-            <section id="about" className="scroll-mt-20">
-              <h2 className="mb-2 text-sm font-extrabold text-navy-900">About</h2>
-              <p className="whitespace-pre-line text-sm leading-6 text-navy-700">{b.description}</p>
-            </section>
-          )}
+          <section className="rounded-xl border border-line bg-white p-4 lg:hidden">
+            <h2 className="mb-3 text-sm font-extrabold text-navy-900">Contact</h2>
+            <ContactCard {...contactProps} />
+            {!claimed && <div className="mt-3 border-t border-line pt-3"><ClaimCta slug={b.slug} claimStatus={b.claim_status ?? null} /></div>}
+          </section>
+
+          <div className="rounded-xl border border-line bg-white p-4 lg:hidden">
+            <MapsStyleInfoHours verified={b.verification_status === "verified" && hasVerifiedBadge === true} claimStatus={b.claim_status ?? null} hours={hours} />
+            {loc?.latitude && loc?.longitude && (
+              <div className="mt-4 overflow-hidden rounded-xl border border-line">
+                <div className="h-48"><MapEmbed lat={loc.latitude} lng={loc.longitude} name={b.name} /></div>
+                <a href={`https://www.google.com/maps/dir/?api=1&destination=${loc.latitude},${loc.longitude}`} target="_blank" rel="noopener noreferrer" className={buttonClasses("primary", "sm", "m-3")}>Get directions</a>
+              </div>
+            )}
+          </div>
+
+          
 
           {hasServices && (
             <section id="services" className="scroll-mt-20 space-y-4">
@@ -324,11 +335,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
             </section>
           )}
 
-          <section className="rounded-xl border border-line bg-white p-4 lg:hidden">
-            <h2 className="mb-3 text-sm font-extrabold text-navy-900">Contact</h2>
-            <ContactCard {...contactProps} />
-            {!claimed && <div className="mt-3 border-t border-line pt-3"><ClaimCta slug={b.slug} claimStatus={b.claim_status ?? null} /></div>}
-          </section>
+          
 
           {hasProducts && (
             <section id="products" className="scroll-mt-20">
@@ -346,15 +353,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
             </section>
           )}
 
-          <div className="rounded-xl border border-line bg-white p-4 lg:hidden">
-            <MapsStyleInfoHours verified={b.verification_status === "verified" && hasVerifiedBadge === true} claimStatus={b.claim_status ?? null} hours={hours} />
-            {loc?.latitude && loc?.longitude && (
-              <div className="mt-4 overflow-hidden rounded-xl border border-line">
-                <div className="h-48"><MapEmbed lat={loc.latitude} lng={loc.longitude} name={b.name} /></div>
-                <a href={`https://www.google.com/maps/dir/?api=1&destination=${loc.latitude},${loc.longitude}`} target="_blank" rel="noopener noreferrer" className={buttonClasses("primary", "sm", "m-3")}>Get directions</a>
-              </div>
-            )}
-          </div>
+          
 
           <section id="reviews" className="scroll-mt-20">
             <div className="mb-3 flex items-center justify-between">
