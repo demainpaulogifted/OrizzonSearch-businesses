@@ -1,3 +1,4 @@
+import { ProfileMap } from "@/components/map/profile-map";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -50,7 +51,8 @@ const BUSINESS_SELECT = `
   verification_status, moderation_status, publication_status, meta_description,
   category:business_categories(id, name, slug),
   locations:business_locations(
-    id, name, address_line1, city, state_region, country_code, postal_code, latitude, longitude, is_primary
+    id, name, address_line1, address_line2, district, city, state_region, country_code, postal_code, latitude, longitude, is_primary,
+    country:countries(name)
   ),
   keywords:business_keywords(keyword),
   hours:operating_hours(weekday, opens_at, closes_at, is_closed),
@@ -211,7 +213,16 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
     { name: b.name, path: `/${b.slug}` },
   ]);
 
-  const addressText = loc ? [loc.address_line1, loc.city, loc.state_region, loc.country_code].filter(Boolean).join(", ") : null;
+  const addressText = loc
+  ? [
+      loc.address_line1,
+      loc.address_line2,
+      loc.district,
+      loc.city,
+      [loc.state_region, loc.postal_code].filter(Boolean).join(" "),
+      loc.country?.name ?? loc.country_code,
+    ].filter(Boolean).join(", ")
+  : null;
   const publicPhones: string[] = Array.isArray(b.public_phones) ? b.public_phones : [];
   const publicEmails: string[] = Array.isArray(b.public_emails) ? b.public_emails : [];
   const hasProducts = (products ?? []).length > 0;
@@ -308,10 +319,10 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
 
           <div className="rounded-xl border border-line bg-white p-4 lg:hidden">
             <MapsStyleInfoHours verified={b.verification_status === "verified" && hasVerifiedBadge === true} claimStatus={b.claim_status ?? null} hours={hours} />
-            {loc?.latitude && loc?.longitude && (
+            {loc && (
               <div className="mt-4 overflow-hidden rounded-xl border border-line">
-                <div className="h-48"><MapEmbed lat={loc.latitude} lng={loc.longitude} name={b.name} /></div>
-                <a href={`https://www.google.com/maps/dir/?api=1&destination=${loc.latitude},${loc.longitude}`} target="_blank" rel="noopener noreferrer" className={buttonClasses("primary", "sm", "m-3")}>Get directions</a>
+                <ProfileMap lat={loc.latitude ?? null} lng={loc.longitude ?? null} name={b.name} address={addressText} className="h-48" />
+                {loc.latitude != null && loc.longitude != null && (<a href={`https://www.google.com/maps/dir/?api=1&destination=${loc.latitude},${loc.longitude}`} target="_blank" rel="noopener noreferrer" className={buttonClasses("primary", "sm", "m-3")}>Get directions</a>)}
               </div>
             )}
           </div>
@@ -434,11 +445,11 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
             <MapsStyleInfoHours verified={b.verification_status === "verified" && hasVerifiedBadge === true} claimStatus={b.claim_status ?? null} hours={hours} />
           </Card>
 
-          {loc?.latitude && loc?.longitude && (
+          {loc && (
             <Card className="overflow-hidden">
-              <div className="h-56"><MapEmbed lat={loc.latitude} lng={loc.longitude} name={b.name} /></div>
+              <ProfileMap lat={loc.latitude ?? null} lng={loc.longitude ?? null} name={b.name} address={addressText} className="h-56" />
               <div className="flex gap-2 p-3">
-                <a href={`https://www.google.com/maps/dir/?api=1&destination=${loc.latitude},${loc.longitude}`} target="_blank" rel="noopener noreferrer" className={buttonClasses("primary", "sm", "flex-1")}>Get directions</a>
+                {loc.latitude != null && loc.longitude != null && (<a href={`https://www.google.com/maps/dir/?api=1&destination=${loc.latitude},${loc.longitude}`} target="_blank" rel="noopener noreferrer" className={buttonClasses("primary", "sm", "flex-1")}>Get directions</a>)}
                 <ShareButton slug={b.slug} />
               </div>
             </Card>
@@ -450,14 +461,3 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
   );
 }
 
-function MapEmbed({ lat, lng, name }: { lat: number; lng: number; name: string }) {
-  return (
-    <iframe
-      title={`Map of ${name}`}
-      width="100%" height="100%"
-      style={{ border: 0 }}
-      loading="lazy"
-      src={`https://www.openstreetmap.org/export/embed.html?bbox=${lng - 0.01},${lat - 0.01},${lng + 0.01},${lat + 0.01}&layer=mapnik&marker=${lat},${lng}`}
-    />
-  );
-}

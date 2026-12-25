@@ -11,6 +11,8 @@ type MapPoint = {
   lng: number;
   verified?: boolean;
   sponsored?: boolean;
+  address?: string | null;
+  href?: string; // overrides the default /{slug} popup link (used for /location/{id})
 };
 
 const LeafletMap = dynamic(() => import("./leaflet-map"), {
@@ -18,7 +20,7 @@ const LeafletMap = dynamic(() => import("./leaflet-map"), {
   loading: () => (
     <div className="grid h-full place-items-center bg-soft">
       <MapPin className="size-6 text-primary-600" />
-      <p className="mt-2 text-xs text-navy-600">Loading map…</p>
+      <p className="mt-2 text-xs text-navy-600">Loading map...</p>
     </div>
   ),
 });

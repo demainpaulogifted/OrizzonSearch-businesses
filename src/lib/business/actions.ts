@@ -27,15 +27,28 @@ const basicSchema = z.object({
   specializations: z.array(z.string().trim().min(1).max(120)).max(80).optional().default([]),
 });
 
+const optionalCoord = (min: number, max: number) =>
+  z.preprocess((v) => (v === "" || v == null ? undefined : v), z.coerce.number().min(min).max(max).optional());
+
 const locationSchema = z.object({
   locationName: z.string().trim().min(2, "Location name is required.").max(120),
-  countryCode: z.string().length(2, "Choose the business country."),
+  countryCode: z.string().trim().length(2, "Choose the business country.").transform((v) => v.toUpperCase()),
   stateRegion: z.string().trim().max(80).optional().or(z.literal("")),
-  city: z.string().trim().max(80).optional().or(z.literal("")),
+  city: z.string().trim().min(1, "City is required.").max(80),
+  district: z.string().trim().max(120).optional().or(z.literal("")),
   addressLine1: z.string().trim().max(200).optional().or(z.literal("")),
+  addressLine2: z.string().trim().max(200).optional().or(z.literal("")),
   postalCode: z.string().trim().max(20).optional().or(z.literal("")),
-  latitude: z.coerce.number().min(-90).max(90).optional(),
-  longitude: z.coerce.number().min(-180).max(180).optional(),
+  latitude: optionalCoord(-90, 90),
+  longitude: optionalCoord(-180, 180),
+  formattedAddress: z.string().trim().max(500).optional().or(z.literal("")),
+  placeId: z.string().trim().max(200).optional().or(z.literal("")),
+  locationSource: z.enum(["manual", "osm", "google", "device", "import"]).default("manual"),
+  locationAccuracy: z.enum(["rooftop", "building", "street", "locality", "approximate"]).optional().or(z.literal("")),
+}).superRefine((v, ctx) => {
+  if ((v.latitude == null) !== (v.longitude == null)) {
+    ctx.addIssue({ code: "custom", path: ["latitude"], message: "Provide both latitude and longitude, or leave both empty." });
+  }
 });
 
 const seoSchema = z.object({
@@ -197,6 +210,9 @@ export async function submitBusiness(_prev: ActionState, formData: FormData): Pr
       locationName: "Location name", countryCode: "Country", stateRegion: "State / region",
       city: "City", addressLine1: "Street address", postalCode: "Postal code",
       latitude: "Latitude", longitude: "Longitude",
+      district: "District", addressLine2: "Address line 2",
+      formattedAddress: "Formatted address", placeId: "Place ID",
+      locationSource: "Location source", locationAccuracy: "Location accuracy",
       keywords: "Keywords", metaDescription: "Meta description",
       facebook: "Facebook URL", instagram: "Instagram URL", twitter: "X / Twitter URL",
       linkedin: "LinkedIn URL", whatsapp: "WhatsApp",
@@ -370,10 +386,16 @@ export async function submitBusiness(_prev: ActionState, formData: FormData): Pr
       country_code: step2.data.countryCode || null,
       state_region: step2.data.stateRegion || null,
       city: step2.data.city || null,
+      district: step2.data.district || null,
       address_line1: step2.data.addressLine1 || null,
+      address_line2: step2.data.addressLine2 || null,
       postal_code: step2.data.postalCode || null,
       latitude: step2.data.latitude ?? null,
       longitude: step2.data.longitude ?? null,
+      formatted_address: step2.data.formattedAddress || null,
+      place_id: step2.data.placeId || null,
+      location_source: step2.data.locationSource,
+      location_accuracy: step2.data.locationAccuracy || null,
       is_primary: true,
       moderation_status: "pending_review",
       verification_status: "unverified",

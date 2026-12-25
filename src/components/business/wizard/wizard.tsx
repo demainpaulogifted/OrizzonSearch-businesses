@@ -9,6 +9,11 @@ import type { ActionState } from "@/lib/validation";
 import { createClient } from "@/lib/supabase/client";
 import { isValidSlug, slugify } from "@/lib/slug";
 import { cn, looksLikeUrl, normalizeUrl, normalizeWhatsAppUrl } from "@/lib/utils";
+import { CountrySelect } from "@/components/geo/country-select";
+import { GeoInput } from "@/components/geo/geo-input";
+import { AddressAutocomplete } from "@/components/geo/address-autocomplete";
+import { LocationPicker } from "@/components/map/location-picker";
+import type { AddressSuggestion } from "@/lib/geo/types";
 
 const STEPS = [
   { n: 1, label: "Basic Info", icon: Sparkles },
@@ -116,12 +121,17 @@ export function SubmissionWizard({
       countryCode: initialPayload?.step2?.countryCode ?? "NG",
       stateRegion: initialPayload?.step2?.stateRegion ?? "",
       city: initialPayload?.step2?.city ?? "",
+      district: initialPayload?.step2?.district ?? "",
       addressLine1: initialPayload?.step2?.addressLine1 ?? "",
+      addressLine2: initialPayload?.step2?.addressLine2 ?? "",
       postalCode: initialPayload?.step2?.postalCode ?? "",
       latitude: initialPayload?.step2?.latitude ?? "",
       longitude: initialPayload?.step2?.longitude ?? "",
-    },
-    step3: {
+      formattedAddress: initialPayload?.step2?.formattedAddress ?? "",
+      placeId: initialPayload?.step2?.placeId ?? "",
+      locationSource: initialPayload?.step2?.locationSource ?? "manual",
+      locationAccuracy: initialPayload?.step2?.locationAccuracy ?? "",
+    },    step3: {
       keywords: initialPayload?.step3?.keywords ?? "",
       metaDescription: initialPayload?.step3?.metaDescription ?? "",
       facebook: initialPayload?.step3?.facebook ?? "",
@@ -245,8 +255,11 @@ export function SubmissionWizard({
     };
   }, [step, form.step2.countryCode, feeAttempt]);
 
-  function set<K extends keyof typeof form>(k: K, v: (typeof form)[K]) {
-    setForm((f) => ({ ...f, [k]: v }));
+  function set<K extends keyof typeof form>(
+    k: K,
+    v: (typeof form)[K] | ((prev: (typeof form)[K]) => (typeof form)[K])
+  ) {
+    setForm((f) => ({ ...f, [k]: typeof v === "function" ? (v as (prev: any) => any)(f[k]) : v }));
   }
 
   // Uploads go browser -> Supabase Storage (RLS: first folder must be the user's id).
@@ -377,7 +390,7 @@ export function SubmissionWizard({
     step === 1
       ? !form.step1.name || !form.step1.slug || slugState.available === false || !mediaReady || uploadingCount > 0 || !websiteOk
       : step === 2
-        ? !form.step2.locationName || !form.step2.city
+        ? !form.step2.locationName || !form.step2.city || !form.step2.countryCode
         : false;
 
   return (
@@ -1054,131 +1067,191 @@ function Step1({
   );
 }
 
-function Step2({
-  form,
-  set,
-  businessName,
-}: {
-  form: any;
-  set: (v: any) => void;
-  businessName: string;
-}) {
-  function pickFromMap() {
-    if (!navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition(
-      (pos) =>
-        set({
-          ...form,
-          latitude: String(pos.coords.latitude.toFixed(6)),
-          longitude: String(pos.coords.longitude.toFixed(6)),
-        }),
-      () =>
-        alert("Could not access location. Please enter coordinates or choose a city manually."),
-      { enableHighAccuracy: true, timeout: 10000 }
+function Step2({ form, set, businessName }: { form: any; set: (v: any) => void; businessName: string }) {
+  const [regions, setRegions] = useState<{ code: string; name: string }[]>([]);
+  const [cities, setCities] = useState<string[]>([]);
+  const [reverseBusy, setReverseBusy] = useState(false);
+
+  // States/provinces for the selected country (CDN-cached).
+  useEffect(() => {
+    let cancelled = false;
+    setRegions([]);
+    if (!form.countryCode) return;
+    fetch(`/api/geo/regions?country=${form.countryCode}`)
+      .then((r) => r.json())
+      .then((j) => { if (!cancelled) setRegions(j.regions ?? []); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [form.countryCode]);
+
+  // Cities when the region matches a known state/province; free text always works.
+  useEffect(() => {
+    let cancelled = false;
+    setCities([]);
+    const region = regions.find(
+      (r) => r.name.toLowerCase() === String(form.stateRegion ?? "").trim().toLowerCase()
     );
+    if (!form.countryCode || !region) return;
+    fetch(`/api/geo/cities?country=${form.countryCode}&state=${encodeURIComponent(region.code)}`)
+      .then((r) => r.json())
+      .then((j) => { if (!cancelled) setCities((j.cities ?? []).map((c: { name: string }) => c.name)); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [form.countryCode, form.stateRegion, regions]);
+
+  function applySuggestion(s: AddressSuggestion) {
+    set({
+      ...form,
+      addressLine1: s.addressLine1 ?? s.name ?? form.addressLine1,
+      district: s.district ?? form.district,
+      city: s.city ?? form.city,
+      stateRegion: s.stateRegion ?? form.stateRegion,
+      postalCode: s.postalCode ?? form.postalCode,
+      latitude: s.lat.toFixed(6),
+      longitude: s.lng.toFixed(6),
+      formattedAddress: s.label,
+      placeId: s.placeId,
+      locationSource: "osm",
+      locationAccuracy: s.accuracy,
+    });
   }
+
+  async function onPick(lat: number, lng: number, source: "map" | "device") {
+    set((prev: any) => ({
+      ...prev,
+      latitude: lat.toFixed(6),
+      longitude: lng.toFixed(6),
+      locationSource: source === "device" ? "device" : "manual",
+      locationAccuracy: "rooftop",
+    }));
+    // Reverse-geocode: fill only fields the owner hasn't typed yet.
+    setReverseBusy(true);
+    try {
+      const res = await fetch(`/api/geo/reverse?lat=${lat}&lng=${lng}`);
+      const j = await res.json();
+      const s: AddressSuggestion | null = j.result ?? null;
+      if (s) {
+        set((prev: any) => ({
+          ...prev,
+          addressLine1: prev.addressLine1 || s.addressLine1 || s.name || "",
+          district: prev.district || s.district || "",
+          city: prev.city || s.city || "",
+          stateRegion: prev.stateRegion || s.stateRegion || "",
+          postalCode: prev.postalCode || s.postalCode || "",
+          formattedAddress: s.label,
+          placeId: prev.placeId || s.placeId,
+        }));
+      }
+    } catch { /* keep the coordinates even if reverse geocoding fails */ }
+    finally { setReverseBusy(false); }
+  }
+
+  const latNum = form.latitude === "" ? null : Number(form.latitude);
+  const lngNum = form.longitude === "" ? null : Number(form.longitude);
 
   return (
     <div className="space-y-4">
       <h2 className="text-lg font-extrabold text-navy-900">Location</h2>
       <Field label="Location name" htmlFor="locationName">
         <Input
-          id="locationName"
-          required
-          maxLength={120}
+          id="locationName" required maxLength={120}
           value={form.locationName}
           onChange={(e) => set({ ...form, locationName: e.target.value })}
-          placeholder={
-            businessName ? `e.g. ${businessName} - Lagos branch` : "e.g. Main branch"
-          }
+          placeholder={businessName ? `e.g. ${businessName} - Lagos branch` : "e.g. Main branch"}
         />
       </Field>
       <div className="grid gap-4 md:grid-cols-3">
         <Field label="Country" htmlFor="countryCode">
-          <Select
+          <CountrySelect
             id="countryCode"
             value={form.countryCode}
-            onChange={(e) => set({ ...form, countryCode: e.target.value })}
-          >
-            <option value="NG">Nigeria</option>
-            <option value="GH">Ghana</option>
-            <option value="GB">United Kingdom</option>
-            <option value="US">United States</option>
-            <option value="CM">Cameroon</option>
-            <option value="CI">Cote d&apos;Ivoire</option>
-            <option value="SN">Senegal</option>
-            <option value="ZA">South Africa</option>
-            <option value="MW">Malawi</option>
-            <option value="KE">Kenya</option>
-            <option value="UG">Uganda</option>
-            <option value="RW">Rwanda</option>
-            <option value="TZ">Tanzania</option>
-            <option value="EG">Egypt</option>
-          </Select>
-        </Field>
-        <Field label="State / region" htmlFor="stateRegion">
-          <Input
-            id="stateRegion"
-            maxLength={80}
-            value={form.stateRegion}
-            onChange={(e) => set({ ...form, stateRegion: e.target.value })}
+            onChange={(code) => set({ ...form, countryCode: code, stateRegion: "", city: "" })}
           />
         </Field>
-        <Field label="City" htmlFor="city">
-          <Input
-            id="city"
-            required
-            maxLength={80}
+        <Field label="State / province / region" htmlFor="stateRegion">
+          <GeoInput
+            id="stateRegion"
+            value={form.stateRegion}
+            onChange={(v) => set({ ...form, stateRegion: v, city: "" })}
+            options={regions.map((r) => r.name)}
+            placeholder="Type or pick"
+          />
+        </Field>
+        <Field label="City / town" htmlFor="city">
+          <GeoInput
+            id="city" required
             value={form.city}
-            onChange={(e) => set({ ...form, city: e.target.value })}
+            onChange={(v) => set({ ...form, city: v })}
+            options={cities}
+            placeholder="Type or pick"
           />
         </Field>
       </div>
       <Field label="Street address" htmlFor="addressLine1">
-        <Input
+        <AddressAutocomplete
           id="addressLine1"
-          maxLength={200}
           value={form.addressLine1}
-          onChange={(e) => set({ ...form, addressLine1: e.target.value })}
+          countryCode={form.countryCode}
+          onChange={(v) => set({ ...form, addressLine1: v, placeId: "", locationSource: "manual" })}
+          onSelect={applySuggestion}
         />
+        <p className="mt-1 text-xs text-navy-600">
+          Pick a suggestion to auto-fill the map pin, region and postal code - or type it manually.
+        </p>
       </Field>
-      <div className="grid gap-4 md:grid-cols-3">
-        <Field label="Postal code" htmlFor="postalCode">
-          <Input
-            id="postalCode"
-            maxLength={20}
-            value={form.postalCode}
-            onChange={(e) => set({ ...form, postalCode: e.target.value })}
-          />
+      <div className="grid gap-4 md:grid-cols-2">
+        <Field label="Apartment / suite / building (optional)" htmlFor="addressLine2">
+          <Input id="addressLine2" maxLength={200} value={form.addressLine2}
+            onChange={(e) => set({ ...form, addressLine2: e.target.value })} />
         </Field>
-        <Field label="Latitude" htmlFor="latitude">
-          <Input
-            id="latitude"
-            type="number"
-            step="any"
-            value={form.latitude}
-            onChange={(e) => set({ ...form, latitude: e.target.value })}
-            placeholder="-90 to 90"
-          />
-        </Field>
-        <Field label="Longitude" htmlFor="longitude">
-          <Input
-            id="longitude"
-            type="number"
-            step="any"
-            value={form.longitude}
-            onChange={(e) => set({ ...form, longitude: e.target.value })}
-            placeholder="-180 to 180"
-          />
+        <Field label="District / neighbourhood (optional)" htmlFor="district">
+          <Input id="district" maxLength={120} value={form.district}
+            onChange={(e) => set({ ...form, district: e.target.value })} />
         </Field>
       </div>
-      <Button type="button" variant="outline" onClick={pickFromMap}>
-        <MapPin className="size-4" /> Use my current location
-      </Button>
+      <Field label="Postal / ZIP code (optional)" htmlFor="postalCode">
+        <Input id="postalCode" maxLength={20} value={form.postalCode}
+          onChange={(e) => set({ ...form, postalCode: e.target.value })} className="md:max-w-[200px]" />
+      </Field>
+      <div>
+        <p className="mb-1.5 text-sm font-medium text-navy-900">Business pin</p>
+        <p className="mb-2 text-xs text-navy-600">
+          Drop the pin on your exact entrance - customers will use it for directions.
+          {reverseBusy ? " Looking up address..." : ""}
+        </p>
+        <LocationPicker
+          lat={Number.isFinite(latNum) ? latNum : null}
+          lng={Number.isFinite(lngNum) ? lngNum : null}
+          onPick={onPick}
+          className="h-72"
+        />
+      </div>
+      <details className="rounded-lg border border-line p-3">
+        <summary className="cursor-pointer text-xs font-semibold text-navy-700">
+          Advanced: enter GPS coordinates manually
+        </summary>
+        <div className="mt-3 grid gap-4 md:grid-cols-2">
+          <Field label="Latitude" htmlFor="latitude">
+            <Input id="latitude" type="number" step="any" value={form.latitude}
+              onChange={(e) => set({ ...form, latitude: e.target.value, locationSource: "manual" })}
+              placeholder="-90 to 90" />
+          </Field>
+          <Field label="Longitude" htmlFor="longitude">
+            <Input id="longitude" type="number" step="any" value={form.longitude}
+              onChange={(e) => set({ ...form, longitude: e.target.value, locationSource: "manual" })}
+              placeholder="-180 to 180" />
+          </Field>
+        </div>
+      </details>
+      {form.formattedAddress && (
+        <p className="rounded-lg bg-soft p-3 text-xs text-navy-700">
+          <MapPin className="mr-1 inline size-3.5 text-primary-600" />
+          {form.formattedAddress}
+        </p>
+      )}
     </div>
   );
 }
-
 function Step3({
   form,
   set,
