@@ -67,7 +67,12 @@ export function SiteFooter() {
         ))}
       </div>
       <div className="border-t border-white/10 py-4 text-center text-xs text-white/50">
-        Â© 2026 OrizzonSearch Business. All rights reserved.
+        <p className="mb-2 space-x-4">
+          <Link href="/contact" className="hover:text-white">Contact</Link>
+          <Link href="/privacy" className="hover:text-white">Privacy Policy</Link>
+          <Link href="/terms" className="hover:text-white">Terms of Service</Link>
+        </p>
+        Ã‚Â© 2026 OrizzonSearch Business. All rights reserved.
       </div>
     </footer>
   );

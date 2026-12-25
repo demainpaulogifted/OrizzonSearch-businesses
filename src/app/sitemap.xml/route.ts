@@ -29,7 +29,7 @@ export async function GET() {
     "/guides/google-merchant-center",
     "/guides/discover-my-business-online",
     "/guides/business-near-me",
-    "/about",
+    "/about", "/privacy", "/terms", "/contact",
     "/guides/google-business-profile-alternative",
     "/guides/add-business-to-google-maps",
     "/guides/google-business-profile-not-showing",
