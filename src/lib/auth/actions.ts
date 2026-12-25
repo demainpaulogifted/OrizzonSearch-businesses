@@ -17,7 +17,14 @@ export async function signIn(_prev: ActionState, formData: FormData): Promise<Ac
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
-  if (error) return { ok: false, message: null, error: error.message };
+  if (error) {
+    if (/email not confirmed/i.test(error.message) || (error as { code?: string }).code === "email_not_confirmed") {
+      redirect(
+        `/verify-email?email=${encodeURIComponent(parsed.data.email)}&next=${encodeURIComponent(safeNextPath(formData.get("next")))}`
+      );
+    }
+    return { ok: false, message: null, error: error.message };
+  }
 
   if (data.user && isAllowlistedAdmin(data.user)) await ensureSuperAdmin(data.user);
   redirect(safeNextPath(formData.get("next")));
@@ -43,11 +50,9 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
   if (error) return { ok: false, message: null, error: error.message };
 
   if (data.session) redirect(safeNextPath(formData.get("next")));
-  return {
-    ok: true,
-    error: null,
-    message: "Account created. Check your inbox and confirm your email to finish signing in.",
-  };
+  redirect(
+    `/verify-email?email=${encodeURIComponent(parsed.data.email)}&next=${encodeURIComponent(safeNextPath(formData.get("next")))}`
+  );
 }
 
 export async function signOut(): Promise<void> {

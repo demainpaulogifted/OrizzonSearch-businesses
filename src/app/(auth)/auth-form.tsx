@@ -60,6 +60,11 @@ export function AuthForm({ mode, next }: { mode: "login" | "signup"; next: strin
         <Field label="Password" htmlFor="password">
           <Input id="password" name="password" type="password" required minLength={8} autoComplete={mode === "login" ? "current-password" : "new-password"} />
         </Field>
+        {mode === "login" && (
+          <p className="-mt-2 text-right text-sm">
+            <Link className="font-semibold text-brand-700" href="/forgot-password">Forgot password?</Link>
+          </p>
+        )}
         {state.error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{state.error}</p>}
         {state.message && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-700">{state.message}</p>}
         <Button type="submit" className="w-full" disabled={pending}>
