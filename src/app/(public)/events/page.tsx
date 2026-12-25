@@ -4,7 +4,7 @@ import { CalendarDays, MapPin } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { Card } from "@/components/ui";
 
-export const metadata: Metadata = { title: "Events", description: "Discover approved business, community and entertainment events." };
+export const metadata: Metadata = { title: "Events", description: "Discover upcoming business, community and entertainment events near you." };
 export default async function EventsPage({ searchParams }: { searchParams: Promise<{ q?: string; country?: string }> }) {
   const filters = await searchParams;
   const db = (await createClient()) as any;
@@ -20,7 +20,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
     db.from("event_categories").select("id,name,slug").eq("is_active", true).order("sort_order"),
   ]);
   return <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 lg:px-6">
-    <div><p className="text-sm font-semibold text-primary-700">OrizzonSearch</p><h1 className="mt-1 text-3xl font-extrabold text-navy-900">Discover events</h1><p className="mt-2 text-sm text-navy-600">Approved upcoming events hosted by businesses in your area.</p></div>
+    <div><p className="text-sm font-semibold text-primary-700">OrizzonSearch</p><h1 className="mt-1 text-3xl font-extrabold text-navy-900">Discover events</h1><p className="mt-2 text-sm text-navy-600">Upcoming events hosted by local businesses - see what is happening near you.</p></div>
     <form className="grid gap-2 rounded-xl border border-line bg-white p-4 md:grid-cols-[1fr_220px_auto]">
       <input name="q" defaultValue={term} placeholder="Search events, cities or venues" className="rounded-lg border border-line px-3 py-2 text-sm" />
       <input name="country" defaultValue={country} placeholder="Country code (e.g. NG)" maxLength={2} className="rounded-lg border border-line px-3 py-2 text-sm" />
@@ -36,6 +36,6 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
         {event.description && <p className="line-clamp-2 text-sm text-navy-700">{event.description}</p>}
         <Link href={`/event/${event.slug}`} className="inline-flex text-sm font-bold text-primary-700">View event </Link>
       </div></Card>)}</div>
-    {!events?.length && !error && <Card className="p-10 text-center text-sm text-navy-600">No approved upcoming events match this search.</Card>}
+    {!events?.length && !error && <Card className="p-10 text-center text-sm text-navy-600">No upcoming events match this search. Try another search or check back soon.</Card>}
   </div>;
 }

@@ -8,7 +8,7 @@ export default function Page() {
     <PhasePlaceholder
       title="Saved Businesses"
       phase={2}
-      description="Your saved businesses, synced to your account."
+      description="Your shortlist of favourite businesses, saved to your account and available on any device."
     />
   );
 }

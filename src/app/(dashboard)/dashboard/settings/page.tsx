@@ -8,7 +8,7 @@ export default function Page() {
     <PhasePlaceholder
       title="Workspace Settings"
       phase={2}
-      description="Business profile defaults, contacts and team access."
+      description="Defaults and contact preferences for your business workspace."
     />
   );
 }

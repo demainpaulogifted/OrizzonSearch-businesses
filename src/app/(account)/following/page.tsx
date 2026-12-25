@@ -8,7 +8,7 @@ export default function Page() {
     <PhasePlaceholder
       title="Following"
       phase={2}
-      description="Businesses you follow and their updates."
+      description="Businesses you follow, with their latest news, offers and events."
     />
   );
 }
