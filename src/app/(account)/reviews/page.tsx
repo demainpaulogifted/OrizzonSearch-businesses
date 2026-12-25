@@ -8,7 +8,7 @@ export default function Page() {
     <PhasePlaceholder
       title="My Reviews"
       phase={2}
-      description="Reviews you have written, with edit and moderation status."
+      description="Reviews you have written for businesses."
     />
   );
 }

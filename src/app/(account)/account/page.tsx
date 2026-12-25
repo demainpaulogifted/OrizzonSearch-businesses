@@ -57,8 +57,7 @@ export default async function AccountPage() {
       </div>
 
       <Card className="bg-soft p-4 text-sm text-navy-600">
-        Business-owner tools unlock when you submit your first business (Phase 2). Administrators
-        see an extra Admin entry in the desktop navigation.
+        Business-owner tools unlock when you submit your first business.
         <div className="mt-3"><ButtonLink href="/dashboard/businesses" size="sm">Add a business</ButtonLink></div>
       </Card>
     </div>

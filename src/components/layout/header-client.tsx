@@ -76,7 +76,7 @@ function BellMenu({ count = 0 }: { count?: number }) {
         <div className="px-3 py-4 text-center">
           <Bell className="mx-auto mb-2 size-6 text-navy-100" />
           <p className="text-sm font-medium text-navy-900">You are all caught up</p>
-          <p className="mt-1 text-xs text-navy-600">Account, listing and payment notifications arrive here in later phases.</p>
+          <p className="mt-1 text-xs text-navy-600">Account, listing and payment notifications will appear here.</p>
         </div>
       }
     />
