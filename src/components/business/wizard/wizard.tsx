@@ -388,9 +388,9 @@ export function SubmissionWizard({
   const websiteOk = !normalizedWebsite || looksLikeUrl(normalizedWebsite);
   const nextDisabled =
     step === 1
-      ? !form.step1.name || !form.step1.slug || slugState.available === false || !mediaReady || uploadingCount > 0 || !websiteOk
+      ? !form.step1.name || !form.step1.slug || slugState.available === false || !mediaReady || uploadingCount > 0 || !websiteOk || !form.step1.description.trim()
       : step === 2
-        ? !form.step2.locationName || !form.step2.city || !form.step2.countryCode
+        ? !form.step2.locationName || !form.step2.city || !form.step2.countryCode || !form.step2.latitude || !form.step2.longitude
         : false;
 
   return (
@@ -901,7 +901,7 @@ function Step1({
         />
       </Field>
 
-      <Field label="Description" htmlFor="description">
+      <Field label="Description (required)" htmlFor="description">
         <Textarea
           id="description"
           rows={4}
@@ -1214,7 +1214,7 @@ function Step2({ form, set, businessName }: { form: any; set: (v: any) => void; 
           onChange={(e) => set({ ...form, postalCode: e.target.value })} className="md:max-w-[200px]" />
       </Field>
       <div>
-        <p className="mb-1.5 text-sm font-medium text-navy-900">Business pin</p>
+        <p className="mb-1.5 text-sm font-medium text-navy-900">Business pin (required)</p>
         <p className="mb-2 text-xs text-navy-600">
           Drop the pin on your exact entrance - customers will use it for directions.
           {reverseBusy ? " Looking up address..." : ""}
