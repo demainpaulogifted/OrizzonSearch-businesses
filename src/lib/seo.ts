@@ -29,7 +29,7 @@ export function businessMetadata(b: {
   };
   const title = b.name + (b.categoryName ? " - " + b.categoryName : "") + (b.city ? " in " + b.city : "");
   const fallback = b.name + (b.categoryName ? " - " + b.categoryName : "") + (b.city ? " in " + b.city : "") + ". Reviews, hours, contact and directions.";
-  const description = clip(b.metaDescription || b.description || b.tagline || fallback);
+  const description = b.metaDescription ? clean(b.metaDescription) : clip(b.description || b.tagline || fallback);
   const kw = [b.name, b.categoryName, b.city, ...(b.keywords ?? [])].filter((x): x is string => !!x);
   const ogImages: { url: string; width?: number; height?: number }[] = [];
   if (b.coverImageUrl) ogImages.push({ url: abs(b.coverImageUrl), width: 1200, height: 630 });

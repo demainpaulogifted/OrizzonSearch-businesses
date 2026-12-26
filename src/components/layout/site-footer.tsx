@@ -72,7 +72,7 @@ export function SiteFooter() {
           <Link href="/privacy" className="hover:text-white">Privacy Policy</Link>
           <Link href="/terms" className="hover:text-white">Terms of Service</Link>
         </p>
-        Ã‚Â© 2026 OrizzonSearch Business. All rights reserved.
+        &copy; 2026 OrizzonSearch Business. All rights reserved.
       </div>
     </footer>
   );
