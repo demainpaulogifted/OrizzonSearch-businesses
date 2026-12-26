@@ -97,9 +97,10 @@ export function richBusinessJsonLd(i: {
     geo: i.latitude != null && i.longitude != null ? { "@type": "GeoCoordinates", latitude: i.latitude, longitude: i.longitude } : undefined,
     openingHoursSpecification: hoursSpec.length ? hoursSpec : undefined,
   };
-  if (i.publicEmails && i.publicEmails.length) {
-    node.contactPoint = i.publicEmails.map((e) => ({ "@type": "ContactPoint", contactType: "customer service", email: e }));
-  }
+  const cps: Record<string, string>[] = [];
+  for (const p of phones) cps.push({ "@type": "ContactPoint", contactType: "customer service", telephone: p });
+  for (const e of i.publicEmails ?? []) cps.push({ "@type": "ContactPoint", contactType: "customer service", email: e });
+  if (cps.length) node.contactPoint = cps;
   if (i.reviewCount > 0 && i.rating > 0) node.aggregateRating = { "@type": "AggregateRating", ratingValue: i.rating, reviewCount: i.reviewCount, bestRating: 5, worstRating: 1 };
   if (i.reviews.length) node.review = i.reviews.map((r) => ({
     "@type": "Review",
