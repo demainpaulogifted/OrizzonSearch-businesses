@@ -5,7 +5,7 @@ import Link from "next/link";
 import { MessageSquare } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { recordEvent } from "@/lib/analytics";
-import { businessMetadata, siteUrl } from "@/lib/seo";
+import { businessMetadata } from "@/lib/seo";
 import { getMySavedBusinessIds, getMyFollowedBusinessIds } from "@/lib/customer/actions";
 import { getCurrentUser, getIsAdmin } from "@/lib/auth/guards";
 import { ButtonLink, Card, Stars, buttonClasses } from "@/components/ui";
@@ -35,14 +35,17 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const supabase = await createClient();
   const { data: b } = await supabase
     .from("businesses")
-    .select("name,slug,tagline,description,meta_description,logo_url,cover_image_url,verification_status,business_categories(name)")
+    .select("name,slug,tagline,description,meta_description,logo_url,cover_image_url,verification_status,business_categories(name),keywords:business_keywords(keyword),locations:business_locations(city,state_region,is_primary)")
     .eq("slug", slug).eq("publication_status", "published").eq("moderation_status", "approved").maybeSingle();
   if (!b) return { title: "Business not found" };
   const cat = (b.business_categories as { name?: string } | null)?.name ?? null;
+  const locs = ((b.locations as { city?: string | null; state_region?: string | null; is_primary?: boolean }[] | null) ?? []);
+  const prim = locs.find((l) => l.is_primary) ?? locs[0] ?? null;
+  const kws = ((b.keywords as { keyword: string }[] | null) ?? []).map((k) => k.keyword);
   return businessMetadata({
     name: b.name, slug: b.slug, tagline: b.tagline, description: b.description,
     metaDescription: b.meta_description, logoUrl: b.logo_url, coverImageUrl: b.cover_image_url,
-    categoryName: cat, verified: b.verification_status === "verified",
+    categoryName: cat, verified: b.verification_status === "verified", city: prim?.city ?? null, keywords: kws,
   });
 }
 
@@ -247,7 +250,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(richLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }} />
-      <link rel="canonical" href={siteUrl(`/${b.slug}`)} />
+      
       <MarkSeen slug={b.slug} />
       <ClickTracker businessId={b.id} />
 
@@ -284,7 +287,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
               rating={avgRating} reviewCount={totalRatings}
               googleRating={b.google_rating ? Number(b.google_rating) : null}
               googleReviewCount={b.google_review_count ? Number(b.google_review_count) : null}
-              is247={is247} claimed={claimed} summary={profileDescription ? String(profileDescription).split(". ")[0].slice(0, 180) : null}
+              is247={is247} claimed={claimed} summary={profileDescription ? (() => { const t = String(profileDescription).split(". ")[0]; if (t.length <= 180) return t; const c = t.slice(0, 180); const a = c.lastIndexOf(" "); return (a > 100 ? c.slice(0, a) : c) + "..."; })() : null}
             />
             <div className="px-4 pt-4 pb-2">
               <ProfileActions businessId={b.id} slug={b.slug} phone={b.primary_phone} website={b.website} saved={isSaved} following={isFollowing} lat={loc?.latitude ?? null} lng={loc?.longitude ?? null} />

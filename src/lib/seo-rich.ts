@@ -58,8 +58,9 @@ export function richBusinessJsonLd(i: {
   const profileUrl = siteUrl(`/${i.slug}`);
   const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const dedupe = (arr: string[]) => [...new Set(arr)];
+  const abs = (u: string) => (u.startsWith("http") ? u : siteUrl(u));
   // Profile picture first, then banner, then the storefront gallery.
-  const images = dedupe([i.logoUrl, i.coverImageUrl, ...(i.galleryUrls ?? [])].filter((x): x is string => !!x));
+  const images = dedupe([i.logoUrl, i.coverImageUrl, ...(i.galleryUrls ?? [])].filter((x): x is string => !!x)).map(abs);
   const phones = dedupe([i.phone, ...(i.publicPhones ?? [])].filter((x): x is string => !!x));
   const links = dedupe([profileUrl, i.website, ...i.sameAs].filter((x): x is string => !!x));
   const hoursSpec = i.hours.filter((h) => !h.isClosed && h.opensAt && h.closesAt).map((h) => ({
@@ -76,11 +77,11 @@ export function richBusinessJsonLd(i: {
     "@type": subtype || "LocalBusiness",
     "@id": `${profileUrl}#business`,
     name: i.name,
-    url: i.website || profileUrl,
+    url: profileUrl,
     description: i.description || i.tagline || undefined,
     slogan: i.tagline || undefined,
     image: images.length ? images : undefined,
-    logo: i.logoUrl || undefined,
+    logo: i.logoUrl ? abs(i.logoUrl) : undefined,
     telephone: phones.length ? (phones.length === 1 ? phones[0] : phones) : undefined,
     keywords: keywordList.length ? keywordList.join(", ") : undefined,
     sameAs: links.length ? links : undefined,

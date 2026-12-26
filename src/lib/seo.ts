@@ -15,26 +15,40 @@ export function businessMetadata(b: {
   coverImageUrl?: string | null;
   categoryName?: string | null;
   verified?: boolean;
+  city?: string | null;
+  keywords?: string[];
 }): Metadata {
-  const title = `${b.name}${b.verified ? " ✓" : ""} — OrizzonSearch Business`;
-  const description =
-    b.metaDescription ||
-    b.tagline ||
-    `${b.name} on OrizzonSearch Business${b.categoryName ? ` — ${b.categoryName}` : ""}. Reviews, hours, contact and directions.`;
-  const image = b.coverImageUrl || b.logoUrl;
+  const abs = (u: string) => (u.startsWith("http") ? u : siteUrl(u));
+  const clean = (t: string) => t.replace(/\s+/g, " ").trim();
+  const clip = (t: string, n = 158) => {
+    const c = clean(t);
+    if (c.length <= n) return c;
+    const cut = c.slice(0, n);
+    const at = cut.lastIndexOf(" ");
+    return (at > 80 ? cut.slice(0, at) : cut).replace(/[,;:.\-\s]+$/, "") + "...";
+  };
+  const title = b.name + (b.categoryName ? " - " + b.categoryName : "") + (b.city ? " in " + b.city : "");
+  const fallback = b.name + (b.categoryName ? " - " + b.categoryName : "") + (b.city ? " in " + b.city : "") + ". Reviews, hours, contact and directions.";
+  const description = clip(b.metaDescription || b.description || b.tagline || fallback);
+  const kw = [b.name, b.categoryName, b.city, ...(b.keywords ?? [])].filter((x): x is string => !!x);
+  const ogImages: { url: string; width?: number; height?: number }[] = [];
+  if (b.coverImageUrl) ogImages.push({ url: abs(b.coverImageUrl), width: 1200, height: 630 });
+  if (b.logoUrl) ogImages.push({ url: abs(b.logoUrl) });
+  const socialTitle = b.name + " | OrizzonSearch Business";
   return {
     title,
     description,
-    alternates: { canonical: `/${b.slug}` },
+    keywords: kw,
+    alternates: { canonical: "/" + b.slug },
     openGraph: {
       type: "website",
-      url: siteUrl(`/${b.slug}`),
-      title,
+      url: siteUrl("/" + b.slug),
+      title: socialTitle,
       description,
-      images: image ? [{ url: image, width: 1200, height: 630 }] : undefined,
+      images: ogImages.length ? ogImages : undefined,
       siteName: "OrizzonSearch Business",
     },
-    twitter: { card: "summary_large_image", title, description, images: image ? [image] : undefined },
+    twitter: { card: "summary_large_image", title: socialTitle, description, images: ogImages.length ? [ogImages[0].url] : undefined },
   };
 }
 

@@ -1,0 +1,236 @@
+=== src/app/contact/page.tsx ===
+  [meta] Contact Us
+  [meta] Contact the OrizzonSearch Business team for support, business listings and billing, corrections to listings, or privacy and legal requests.
+  [meta] General support
+  [meta] Business listings & billing
+  [meta] Report incorrect information
+  [meta] Privacy & legal
+  Contact Us
+  We are a small team and we read every message. Pick the topic that matches your request and email us -
+        we typically reply within 1-2 business days.
+  Email us
+  Direct email:
+  Before you write
+  Want to get found online?
+  Add your business
+  in a few minutes.
+  Questions about getting on Google? Read our
+  free guides
+  Learn who we are on the
+  About page
+
+=== src/app/(public)/guides/page.tsx ===
+  [meta] Guides: get your Business — Discovered online
+  [meta] Guides on Google Business Profile, Google Merchant Center, near-me search and how people can discover your business online with OrizzonSearch Business.
+  Get your Business — Discovered online
+
+=== src/app/(public)/locations/page.tsx ===
+  [meta] Browse Businesses by City - Local Business Directory
+  [meta] Local business directory by city: discover verified businesses city by city — addresses, phone numbers, opening hours and customer reviews.
+  b[1] - a[1]);
+  return (
+  No published businesses yet.
+
+=== src/app/(public)/categories/page.tsx ===
+  [meta] Business Categories - Browse the Directory
+  [meta] Browse businesses by category: restaurants, shopping, health, real estate, technology, oil and gas, and more. Find verified local businesses in every industry on OrizzonSearch.
+
+=== src/app/(public)/discover/page.tsx ===
+  [meta] Discover Businesses Worldwide
+  [meta] Discover businesses worldwide by country, state and city. The OrizzonSearch business directory lists verified local shops, services and professionals with reviews, hours and directions.
+  ();
+  const actual = new Map
+  p.kind === "country" && countryCodes.has(p.country.toUpperCase())
+  );
+
+  return (
+  Discover Businesses Worldwide
+  Explore businesses that have been published and approved on OrizzonSearch Business.
+        Locations appear here when eligible business listings exist.
+  x.country === c.country);
+            return (
+  No published business locations are available yet.
+
+=== src/app/(public)/top-businesses/page.tsx ===
+  [meta] Top Rated & Verified Businesses
+  [meta] Browse top rated and verified businesses on OrizzonSearch. Compare ratings, read customer reviews, view photos, opening hours, phone numbers and directions.
+  a + r.rating, 0) / reviews.length : 0.1;
+          return (
+  No top businesses yet. Publish businesses in Supabase to see them here.
+
+=== src/app/(public)/near-me/page.tsx ===
+  [meta] Businesses Near Me - Find Local Businesses Nearby
+  [meta] Find businesses near me right now: OrizzonSearch uses your device location to show the closest verified local businesses, with ratings, reviews, opening hours and directions. Browse by city if you prefer not to share location.
+
+=== src/app/(public)/map/page.tsx ===
+  [meta] Discover businesses on the map
+  Discover on the map
+  Select a business to focus its marker.
+
+=== src/app/(public)/search/page.tsx ===
+  [meta] Search businesses
+
+=== src/app/privacy/page.tsx ===
+  [meta] Privacy Policy
+  [meta] How OrizzonSearch Business collects, uses, shares and protects personal data, including accounts, business listings, reviews, cookies and advertising.
+  Privacy Policy
+  Effective date: December 25, 2026
+  OrizzonSearch Business (&quot;OrizzonSearch&quot;, &quot;we&quot;, &quot;us&quot;) operates the online business
+        directory at orizzonsearch.com. This policy explains what information we collect, how we use it, and the
+        choices you have. By using the site, you agree to the practices described here.
+  Account information:
+  name, email address and login credentials when you create an account. Passwords are stored in hashed form by our authentication provider.
+  Business listing information:
+  business name, category, address, city, state, country, phone number, website, opening hours, description, logo and photos submitted by business owners or their representatives.
+  Reviews and ratings:
+  the content, rating, display name and timestamp of reviews you publish.
+  Location data:
+  if you use the near-me feature and grant browser permission, your approximate device location is used to show nearby results. We do not continuously track or store your precise location.
+  Payment information:
+  listing fees are processed by third-party payment providers. We do not store full card numbers on our servers.
+  Usage data:
+  pages visited, search queries, device and browser type, IP address, and cookie identifiers collected automatically for analytics, security and performance.
+  We use information to operate and improve the directory; display business profiles, reviews and ratings
+          publicly; authenticate accounts; process listing payments; respond to support requests; prevent fraud,
+          spam and abuse; and comply with legal obligations. We do not sell personal information.
+  We use cookies and similar technologies to keep you signed in, remember preferences, measure traffic and
+          understand how the directory is used. You can control or delete cookies in your browser settings; some
+          features may not work correctly without them.
+  We may display advertising served by Google AdSense and other advertising partners. Third-party vendors,
+          including Google, use cookies to serve ads based on prior visits to this and other websites. Google uses
+          advertising cookies to enable it and its partners to serve ads based on your visits to this site and/or
+          other sites on the Internet.
+  Google Ads Settings
+  aboutads.info
+  Google&apos;s Privacy &amp; Terms
+  We share data only with service providers that help us run the platform, under appropriate safeguards:
+  Supabase
+  - database, authentication and file storage.
+  Vercel
+  - website hosting and delivery.
+  Payment processors
+  - to complete listing-fee transactions.
+  Google services
+  - such as maps links, search indexing and advertising, where enabled.
+  We may also disclose information where required by law, or to protect the rights, safety and integrity of the platform and its users.
+  Business profiles, reviews, ratings and photos are public by design. They are indexed by Google, Bing and
+          other search engines and may remain visible in search results or caches after removal from the site. Do
+          not include private information in public listings or reviews.
+  We keep account and listing data while your account is active or as needed to provide the service, and
+          retain limited records afterwards where required for legal, tax, security or dispute-resolution purposes.
+  All traffic is encrypted in transit (HTTPS). We apply access controls and rely on reputable infrastructure
+          providers. No method of transmission or storage is completely secure, so we cannot guarantee absolute
+          security.
+  to exercise any right,
+          including account deletion. We respond within a reasonable period as required by law.
+  The service is not directed to children under 13, and we do not knowingly collect their data. If you
+          believe a child has provided personal information, contact us and we will delete it.
+  Our providers operate globally, so your data may be processed outside your country of residence. We take
+          steps to ensure it remains protected in accordance with this policy and applicable law.
+  We may update this policy from time to time. The current version is always posted on this page with an
+          updated effective date. Material changes will be highlighted on the site where appropriate.
+  contact page
+
+=== src/app/terms/page.tsx ===
+  [meta] Terms of Service
+  [meta] The terms that govern use of OrizzonSearch Business: accounts, business listings, one-time listing fees, reviews, acceptable use, disclaimers and liability.
+  Terms of Service
+  Effective date: December 25, 2026
+  These terms govern your use of orizzonsearch.com, operated by OrizzonSearch Business
+        (&quot;OrizzonSearch&quot;, &quot;we&quot;, &quot;us&quot;). By accessing the site, creating an account or
+        submitting a listing, you agree to these terms. If you do not agree, do not use the service.
+  OrizzonSearch is an online business directory that helps customers discover businesses and helps business
+          owners get found online. We are an independent platform and are not affiliated with Google. We do not
+          provide the goods or services of the businesses listed on the site, and a listing or verification badge
+          is not an endorsement or guarantee.
+  You must be at least 18 years old and able to form a binding contract. If you act for a business, you
+          confirm you are authorised to do so. You are responsible for the accuracy of your account information,
+          for keeping your credentials confidential, and for all activity under your account.
+  You may only list a business you own or are authorised to represent. Listing information must be accurate,
+          current and lawful, including the business name, address, contact details, hours and category. We may
+          review, edit for formatting, approve, reject, suspend or remove any listing that is misleading, duplicate,
+          unlawful, infringing or inconsistent with these terms, without obligation to publish any submission.
+  Certain features, such as publishing a business listing, carry a one-time fee as displayed at checkout
+          before payment. Fees are processed by third-party payment providers. If your listing cannot be published
+          due to an error on our part, contact us within 7 days of payment for a refund or re-publication. Except
+          where required by applicable law, fees are otherwise non-refundable once the listing is published.
+  Reviews must reflect a genuine, first-hand experience and must not be fake, incentivised without
+          disclosure, defamatory, hateful or unlawful. Businesses must not review themselves or arrange misleading
+          reviews. We may moderate, refuse or remove content at our discretion. You retain ownership of content you
+          submit and grant us a worldwide, non-exclusive, royalty-free licence to host, display, reproduce and
+          distribute it as part of operating and promoting the directory.
+  You agree not to:
+  use the service for any unlawful, fraudulent or deceptive purpose;
+  impersonate any person or business, or misrepresent your affiliation;
+  scrape, harvest or bulk-download data without our written consent;
+  upload malware, spam or harmful code, or attempt to breach security or access controls;
+  infringe intellectual property, privacy or other rights of any party;
+  interfere with the operation of the platform or other users.
+  The platform, its design, software, branding and compiled directory are owned by OrizzonSearch or its
+          licensors and are protected by applicable laws. Except for content you submit, no part of the service may
+          be copied, resold or exploited without our prior written permission.
+  The site links to third-party services such as maps, payment providers and business websites. We do not
+          control and are not responsible for third-party content, products, policies or practices. Your dealings
+          with listed businesses or third parties are solely between you and them.
+  The service is provided on an &quot;as is&quot; and &quot;as available&quot; basis. While we work to keep
+          the directory accurate, we do not warrant that listings, reviews or other content are complete, current or
+          error-free, or that the service will be uninterrupted. Verify important details directly with a business
+          before relying on them or entering a transaction.
+  To the maximum extent permitted by law, OrizzonSearch is not liable for indirect, incidental, special,
+          consequential or punitive damages, or for loss of profits, data or goodwill, arising from your use of the
+          service or your dealings with listed businesses. Where liability cannot be excluded, our aggregate
+          liability is limited to the fees you paid to us in the twelve months before the claim arose.
+  You agree to indemnify and hold OrizzonSearch harmless from claims, damages and expenses (including
+          reasonable legal fees) arising from your content, your listings, your use of the service, or your breach
+          of these terms or applicable law.
+  We may suspend or terminate accounts or listings that breach these terms or pose risk to the platform or
+          its users. You may stop using the service at any time and request account deletion via our contact page.
+          Sections that by their nature should survive termination will survive.
+  We may update these terms from time to time. The current version is always posted here with an updated
+          effective date. Continued use of the service after changes take effect constitutes acceptance.
+  These terms are governed by the laws of the Federal Republic of Nigeria, without regard to conflict-of-law
+          rules. Nothing in these terms limits consumer rights that cannot be waived under applicable law.
+  contact page
+  Privacy Policy
+
+=== src/components/layout/site-footer.tsx ===
+  [meta] Discover
+  [meta] For Business
+  [meta] Account
+  [meta] Guides & Locations
+  OrizzonSearch
+  Business
+  OrizzonSearch is an online business directory. Find businesses near you, browse by city or category, and list your business to get discovered online.
+  Contact
+  Privacy Policy
+  Terms of Service
+  Ã‚Â© 2026 OrizzonSearch Business. All rights reserved.
+
+=== src/components/home/sections.tsx ===
+  See All
+  Find the best
+  businesses
+  near you
+  Your Location
+  Search
+  Popular:
+  Get Your Business Discovered!
+  List your business on OrizzonSearch and reach more customers.
+  Add Your Business
+  Top Rated
+  Sample
+  View Business
+  Live discovery
+  Businesses near me â†’
+  Grow Your Business
+  Get discovered by more customers across Nigeria and beyond.
+  0 ? categories : POPULAR_CATEGORY_CARDS;
+  return (
+  Grow Your Business Online
+  Be visible. Get customers. Grow faster.
+  Learn More
+  Quick Links
+
+=== src/app/page.tsx ===
+  Showing sample listings. Connect Supabase and publish businesses (Phase 2) to display live data.
+
