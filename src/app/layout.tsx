@@ -1,4 +1,4 @@
-﻿import type { Metadata, Viewport } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { ToastProvider } from "@/components/toast";
@@ -26,19 +26,32 @@ export const metadata: Metadata = {
     url: siteUrl,
     title: "OrizzonSearch Business | Business Directory - Find Businesses Near You",
     description: "Online business directory. Find businesses near you, browse by city and category, read reviews and list your business.",
-    images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "OrizzonSearch Business – Find Businesses Near You" }],
-    images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "OrizzonSearch Business – Find Businesses Near You" }],
-    images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "OrizzonSearch Business – Find Businesses Near You" }],
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "OrizzonSearch Business – Find Businesses Near You",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "OrizzonSearch Business | Business Directory - Find Businesses Near You",
     description: "Online business directory. Find businesses near you and list your business.",
     images: ["/og-image.png"],
-    images: ["/og-image.png"],
-    images: ["/og-image.png"],
   },
-  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
 };
 
 export const viewport: Viewport = {
@@ -53,7 +66,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={inter.variable}>
       <body className="font-sans">
-      <CardNavigation />
+        <CardNavigation />
         <ToastProvider>
           <div className="flex min-h-dvh flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
             <SiteHeader />
@@ -62,11 +75,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
           <MobileBottomNav />
         </ToastProvider>
-      <script src="/shuffle.js" defer />
-    </body>
+        <script src="/shuffle.js" defer />
+      </body>
     </html>
   );
 }
-
-
-
