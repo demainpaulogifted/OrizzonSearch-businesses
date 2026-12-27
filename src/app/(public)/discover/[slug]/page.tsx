@@ -77,7 +77,7 @@ export default async function DiscoverPlace({ params }: { params: Promise<{ slug
       name: b.name,
       slug: b.slug,
       photo: cardPhoto(b.logo_url, b.cover_image_url, b.created_at),
-      rating: rating.avg || 0.1,
+      rating: rating.avg || 0,
       reviews: rating.count,
       location: l ? [l.city, l.country_code].filter(Boolean).join(", ") : null,
       verified: b.verification_status === "verified",

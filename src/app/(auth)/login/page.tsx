@@ -3,7 +3,7 @@ import { safeNextPath } from "@/lib/utils";
 import { isSupabaseConfigured } from "@/lib/env";
 import { AuthForm } from "../auth-form";
 
-export const metadata: Metadata = { title: "Sign in" };
+export const metadata: Metadata = { title: "Sign in", robots: { index: false, follow: true } };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const { next } = await searchParams;

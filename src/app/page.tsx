@@ -14,6 +14,7 @@ import {
 } from "@/components/home/sections";
 import { PersonalizedFeed } from "@/components/home/personalized-feed";
 import { cardPhoto } from "@/lib/business/card-photo";
+import { websiteJsonLd, organizationJsonLd } from "@/lib/seo";
 
 async function getBusinesses(): Promise<{ featured: HomeBusiness[]; more: HomeBusiness[]; live: boolean }> {
   if (!isSupabaseConfigured()) return { featured: FEATURED_BUSINESSES, more: MORE_BUSINESSES, live: false };
@@ -76,6 +77,8 @@ export default async function HomePage() {
   ]);
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd()) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd()) }} />
       <Hero />
       <CategoryShortcutRow />
       {!live && (

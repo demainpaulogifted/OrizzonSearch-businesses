@@ -23,7 +23,7 @@ export async function GET() {
   };
 
   for (const path of [
-    "/", "/categories", "/top-businesses", "/locations", "/search",
+    "/", "/categories", "/top-businesses", "/locations",
     "/events", "/discover", "/near-me", "/guides",
     "/guides/google-business-profile",
     "/guides/google-merchant-center",

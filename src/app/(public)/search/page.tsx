@@ -7,7 +7,7 @@ import { searchBusinesses, type SearchInput, type SearchResult } from "@/lib/sea
 import { ButtonLink, Card, SectionHeader } from "@/components/ui";
 import { SearchClient } from "./client";
 
-export const metadata: Metadata = { title: "Search businesses" };
+export const metadata: Metadata = { title: "Search businesses", robots: { index: false, follow: true } };
 
 async function getCategories() {
   const supabase = await createClient();

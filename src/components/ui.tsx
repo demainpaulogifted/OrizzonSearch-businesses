@@ -118,6 +118,15 @@ export function SectionHeader({ title, subtitle, icon, action }: { title: string
 }
 
 export function Stars({ rating, reviewsLabel }: { rating: number; reviewsLabel?: string }) {
+  if (!(rating > 0)) {
+    return (
+      <span className="inline-flex items-center gap-1 text-[11px] text-navy-600 md:text-xs">
+        <Star className="size-3.5 text-navy-300" aria-hidden />
+        <span className="font-bold text-navy-600">New</span>
+        <span className="text-navy-600/90">(No reviews yet)</span>
+      </span>
+    );
+  }
   return (
     <span className="inline-flex items-center gap-1 text-[11px] text-navy-600 md:text-xs">
       <Star className="size-3.5 fill-accent-400 text-accent-400" aria-hidden />

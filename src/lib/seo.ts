@@ -133,3 +133,15 @@ export function faqJsonLd(items: { q: string; a: string }[]) {
 export function websiteJsonLd() {
   return { "@context": "https://schema.org", "@type": "WebSite", name: "OrizzonSearch Business", url: siteUrl("/"), potentialAction: { "@type": "SearchAction", target: `${siteUrl("/search")}?q={search_term_string}`, "query-input": "required name=search_term_string" } };
 }
+
+export function organizationJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: "OrizzonSearch Business",
+    url: siteUrl("/"),
+    logo: siteUrl("/og-image.png"),
+    description:
+      "OrizzonSearch Business is an independent online business directory. Find businesses near you with photos, opening hours, reviews and one-tap contact.",
+  };
+}

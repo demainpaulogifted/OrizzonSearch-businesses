@@ -169,7 +169,7 @@ export function CategoryShortcutRow() {
 
 export async function BusinessCard({ b }: { b: HomeBusiness }) {
   let location: string | null = b.location ?? null;
-  let rating = typeof b.rating === "number" ? b.rating : 0.1;
+  let rating = typeof b.rating === "number" ? b.rating : 0;
   let label = b.reviewsLabel ?? "0";
   let verified = false;
   if (!b.sample) {
@@ -188,7 +188,7 @@ export async function BusinessCard({ b }: { b: HomeBusiness }) {
   }
   return (
     <Card className="group flex h-[240px] flex-col overflow-hidden rounded-xl shadow-[0_1px_2px_rgba(11,31,58,0.06),0_10px_28px_-14px_rgba(11,31,58,0.22)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_2px_4px_rgba(11,31,58,0.08),0_16px_36px_-16px_rgba(124,58,237,0.35)] md:h-[280px]">
-      <Link href={`/biz/${b.slug}`} className="relative block min-h-0 flex-[2] overflow-hidden bg-soft">
+      <Link href={`/${b.slug}`} className="relative block min-h-0 flex-[2] overflow-hidden bg-soft">
         {b.photo ? (
           <Image src={b.photo} alt={b.name} fill sizes="(max-width:768px) 48vw, 25vw" className="object-cover object-[center_30%] transition-transform duration-300 group-hover:scale-[1.04]" />
         ) : (
@@ -212,7 +212,7 @@ export async function BusinessCard({ b }: { b: HomeBusiness }) {
           </p>
         </div>
         <div className="mt-auto flex justify-end pb-1 md:pb-1.5">
-          <Link href={`/biz/${b.slug}`} className={buttonClasses("outlinePrimary", "sm", "h-6 gap-1 whitespace-nowrap px-2.5 text-[11px] md:h-7 md:px-3 md:text-xs")}>
+          <Link href={`/${b.slug}`} className={buttonClasses("outlinePrimary", "sm", "h-6 gap-1 whitespace-nowrap px-2.5 text-[11px] md:h-7 md:px-3 md:text-xs")}>
             View Business
             <ArrowRight className="size-3.5" />
           </Link>
@@ -230,7 +230,7 @@ export async function FeaturedBusinesses({ businesses }: { businesses: HomeBusin
   const map = (b: any) => {
     const revs = (b.reviews ?? []).filter((r: any) => r.moderation_status === "approved");
     const loc = (b.primary_location ?? [])[0];
-    return { id: b.id, name: b.name, slug: b.slug, photo: cardPhoto(b.logo_url, b.cover_image_url, b.created_at) ?? "", rating: revs.length ? revs.reduce((a: number, r: any) => a + r.rating, 0) / revs.length : 0.1, reviews: revs.length, location: loc ? [loc.city, loc.country_code].filter(Boolean).join(", ") : null, verified: b.verification_status === "verified", topRated: b.verification_status === "verified", category: b.business_categories?.slug ?? null, created: b.created_at };
+    return { id: b.id, name: b.name, slug: b.slug, photo: cardPhoto(b.logo_url, b.cover_image_url, b.created_at) ?? "", rating: revs.length ? revs.reduce((a: number, r: any) => a + r.rating, 0) / revs.length : 0, reviews: revs.length, location: loc ? [loc.city, loc.country_code].filter(Boolean).join(", ") : null, verified: b.verification_status === "verified", topRated: b.verification_status === "verified", category: b.business_categories?.slug ?? null, created: b.created_at };
   };
   const all = (pool ?? []).map(map);
   const picked = interests.length ? all.filter((b) => b.category && interests.includes(b.category)).slice(0, 4) : [];

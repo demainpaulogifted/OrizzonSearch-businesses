@@ -55,7 +55,7 @@ export function MapsStyleHeader({
     <div>
       <div className="relative h-44 overflow-hidden bg-navy-900 sm:h-56 md:h-64">
         {coverUrl ? (
-          <Image src={coverUrl} alt="" fill priority className="object-cover" sizes="100vw" />
+          <Image src={coverUrl} alt={name + (city ? " in " + city : "")} fill priority className="object-cover" sizes="100vw" />
         ) : (
           <div className="absolute inset-0 bg-gradient-to-br from-brand-600 via-primary-600 to-navy-900" />
         )}

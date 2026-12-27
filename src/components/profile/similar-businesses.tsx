@@ -29,7 +29,7 @@ export async function SimilarBusinesses({
             <Link key={r.slug} href={`/${r.slug}`}>
               <Card className="overflow-hidden transition-shadow hover:shadow-md">
                 <div className="relative h-28 bg-navy-900">
-                  {r.cover_image_url && <Image src={r.cover_image_url} alt="" fill className="object-cover" sizes="(max-width:640px) 100vw, 25vw" />}
+                  {r.cover_image_url && <Image src={r.cover_image_url} alt={r.name} fill className="object-cover" sizes="(max-width:640px) 100vw, 25vw" />}
                 </div>
                 <div className="p-3">
                   <p className="line-clamp-1 text-sm font-bold text-navy-900">{r.name}</p>
