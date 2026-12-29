@@ -1,6 +1,7 @@
+import { createClient } from "@/lib/supabase/server";
 import { siteUrl } from "@/lib/seo";
 import { publishedBusinesses, locOf, citySlug } from "@/lib/discover";
-import { PLACES } from "@/lib/places";
+import { candidatePlaceSlugs, resolvePlaceFrom } from "@/lib/place-resolve";
 
 export const SITEMAP_GROUPS = [
   "pages",
@@ -73,62 +74,42 @@ export async function buildSitemapGroups(): Promise<Record<SitemapGroup, Sitemap
   add("map", "/map");
   for (const path of GUIDE_PATHS) add("guides", path);
 
-  const validCountryCodes = new Set<string>();
-  const categorySlugs = new Set<string>();
-  const actualLocations = new Map<string, { name: string; kind: "city" | "state" }>();
-  const slugCounts = new Map<string, number>();
-
   for (const business of businesses) {
     add("businesses", `/${business.slug}`, business.updated_at ?? business.created_at ?? null);
-    if (business.category?.slug) categorySlugs.add(business.category.slug);
-
-    const loc = locOf(business);
-    if (!loc) continue;
-    if (loc.country_code) validCountryCodes.add(loc.country_code.toUpperCase());
-
-    if (loc.city) {
-      const slug = citySlug(loc.city);
-      if (slug) {
-        actualLocations.set(slug, { name: loc.city, kind: "city" });
-        slugCounts.set(slug, (slugCounts.get(slug) ?? 0) + 1);
-      }
-    }
-    if (loc.state_region) {
-      const slug = citySlug(loc.state_region);
-      if (slug) {
-        if (!actualLocations.has(slug)) actualLocations.set(slug, { name: loc.state_region, kind: "state" });
-        slugCounts.set(slug, (slugCounts.get(slug) ?? 0) + 1);
-      }
-    }
   }
 
+  // Categories: every active category in the database, so new categories
+  // appear in the sitemap automatically (empty ones render a real page).
+  const categorySlugs = new Set<string>();
+  const supabase = await createClient();
+  const { data: cats, error: catError } = await supabase
+    .from("business_categories")
+    .select("slug")
+    .eq("is_active", true)
+    .order("sort_order");
+  if (catError) {
+    for (const b of businesses) if (b.category?.slug) categorySlugs.add(b.category.slug);
+  } else {
+    for (const c of (cats ?? []) as { slug: string | null }[]) if (c.slug) categorySlugs.add(c.slug);
+  }
   for (const slug of categorySlugs) add("categories", `/categories/${slug}`);
 
-  for (const place of PLACES) {
-    if (place.kind === "country" && validCountryCodes.has(place.country.toUpperCase())) {
-      add("countries", `/discover/${place.slug}`);
-    }
+  // Countries / states / cities: auto-generated with the SAME resolver the
+  // /discover pages use, so every emitted URL resolves (no sitemap 404s).
+  for (const slug of candidatePlaceSlugs(businesses)) {
+    const place = resolvePlaceFrom(slug, businesses);
+    if (!place) continue;
+    if (place.kind === "country") add("countries", `/discover/${slug}`);
+    else if (place.kind === "state") add("states", `/discover/${slug}`);
+    else add("cities", `/discover/${slug}`);
   }
 
-  // Keep the existing guard: no ambiguous city/state slugs without a country-specific seed.
-  for (const [slug, place] of actualLocations) {
-    const matchingPlaces = PLACES.filter((p) => p.kind !== "country" && p.slug === slug);
-    const hasCountrySpecificSeed = matchingPlaces.some((p) =>
-      businesses.some((b) => {
-        const l = locOf(b);
-        return !!l &&
-          l.country_code?.toUpperCase() === p.country.toUpperCase() &&
-          (citySlug(l.city ?? "") === slug || citySlug(l.state_region ?? "") === slug);
-      })
-    );
-    if ((slugCounts.get(slug) ?? 0) === 1 || hasCountrySpecificSeed) {
-      if (place.kind === "city") {
-        add("cities", `/discover/${slug}`);
-        add("cities", `/locations/${slug}`);
-      } else {
-        add("states", `/discover/${slug}`);
-      }
-    }
+  // /locations/{city} resolves for ANY city that has published listings.
+  for (const b of businesses) {
+    const city = locOf(b)?.city;
+    if (!city) continue;
+    const s = citySlug(city);
+    if (s) add("cities", `/locations/${s}`);
   }
 
   return groups;

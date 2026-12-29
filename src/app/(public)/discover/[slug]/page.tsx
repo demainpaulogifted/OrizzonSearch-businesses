@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PLACES, findPlace, placesForCountry, type Place } from "@/lib/places";
-import { citySlug, publishedBusinesses, locOf, ratingOf } from "@/lib/discover";
+import { PLACES, placesForCountry } from "@/lib/places";
+import { resolvePlaceFrom, placeMatchesBusiness } from "@/lib/place-resolve";
+import { publishedBusinesses, locOf, ratingOf } from "@/lib/discover";
 import { BusinessCard } from "@/components/business/business-card";
 import { cardPhoto } from "@/lib/business/card-photo";
 import { placeMetadata, placeJsonLd, faqJsonLd, websiteJsonLd } from "@/lib/seo";
@@ -14,40 +15,12 @@ export async function generateStaticParams() {
   return PLACES.map((p) => ({ slug: p.slug }));
 }
 
-async function resolvePlace(slug: string, businesses: Awaited<ReturnType<typeof publishedBusinesses>>): Promise<Place | undefined> {
-  const seed = findPlace(slug);
-  if (seed) {
-    const exists = businesses.some((b) => {
-      const l = locOf(b);
-      if (!l) return false;
-      if (seed.kind === "country") return l.country_code?.toUpperCase() === seed.country.toUpperCase();
-      if (l.country_code?.toUpperCase() !== seed.country.toUpperCase()) return false;
-      if (seed.kind === "city") return citySlug(l.city ?? "") === slug;
-      return citySlug(l.state_region ?? "") === slug;
-    });
-    return exists ? seed : undefined;
-  }
 
-  const matches = new Map<string, Place>();
-  for (const b of businesses) {
-    const l = locOf(b);
-    if (!l?.country_code) continue;
-    if (l.city && citySlug(l.city) === slug) {
-      const p: Place = { slug, name: l.city, kind: "city", country: l.country_code, admin1: l.state_region ?? undefined };
-      matches.set(`city:${p.country}:${p.name}`, p);
-    }
-    if (l.state_region && citySlug(l.state_region) === slug) {
-      const p: Place = { slug, name: l.state_region, kind: "state", country: l.country_code };
-      matches.set(`state:${p.country}:${p.name}`, p);
-    }
-  }
-  return matches.size === 1 ? [...matches.values()][0] : undefined;
-}
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const businesses = await publishedBusinesses();
-  const place = await resolvePlace(slug, businesses);
+  const place = resolvePlaceFrom(slug, businesses);
   if (!place) return { title: "Location not found", robots: { index: false, follow: true } };
   return placeMetadata(place);
 }
@@ -55,17 +28,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function DiscoverPlace({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const businesses = await publishedBusinesses();
-  const p = await resolvePlace(slug, businesses);
+  const p = resolvePlaceFrom(slug, businesses);
   if (!p) notFound();
 
-  const matching = businesses.filter((b) => {
-    const l = locOf(b);
-    if (!l) return false;
-    if (p.kind === "country") return l.country_code?.toUpperCase() === p.country.toUpperCase();
-    if (l.country_code?.toUpperCase() !== p.country.toUpperCase()) return false;
-    if (p.kind === "state") return citySlug(l.state_region ?? "") === slug;
-    return citySlug(l.city ?? "") === slug;
-  });
+  const matching = businesses.filter((b) => placeMatchesBusiness(p, b));
 
   if (matching.length === 0) notFound();
 
@@ -86,14 +52,7 @@ export default async function DiscoverPlace({ params }: { params: Promise<{ slug
   });
 
   const related = p.kind === "country"
-    ? placesForCountry(p.country).filter((x) => x.slug !== p.slug).filter((x) =>
-        matching.some((b) => {
-          const l = locOf(b);
-          return x.kind === "city"
-            ? citySlug(l?.city ?? "") === x.slug
-            : citySlug(l?.state_region ?? "") === x.slug;
-        })
-      ).slice(0, 12)
+    ? placesForCountry(p.country).filter((x) => x.slug !== p.slug).filter((x) => matching.some((b) => placeMatchesBusiness(x, b))).slice(0, 12)
     : [];
 
   const faq = [
