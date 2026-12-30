@@ -1,4 +1,4 @@
-import { ProfileMap } from "@/components/map/profile-map";
+﻿import { ProfileMap } from "@/components/map/profile-map";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     .from("businesses")
     .select("id,name,slug,tagline,description,meta_description,logo_url,cover_image_url,verification_status,business_categories(name),keywords:business_keywords(keyword),locations:business_locations(city,state_region,is_primary)")
     .eq("slug", slug).eq("publication_status", "published").eq("moderation_status", "approved").maybeSingle();
-  if (!b) return { title: "Business not found" };
+  if (!b) return { title: "Business not found", robots: { index: false, follow: false } };
   const cat = (b.business_categories as { name?: string } | null)?.name ?? null;
   const locs = ((b.locations as { city?: string | null; state_region?: string | null; is_primary?: boolean }[] | null) ?? []);
   const prim = locs.find((l) => l.is_primary) ?? locs[0] ?? null;

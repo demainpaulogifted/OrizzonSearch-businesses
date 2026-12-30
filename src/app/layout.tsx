@@ -27,7 +27,6 @@ export const metadata: Metadata = {
     shortcut: "/favicon.ico",
     apple: [{ url: "/apple-icon.png", type: "image/png" }],
   },
-  alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     siteName: "OrizzonSearch Business",

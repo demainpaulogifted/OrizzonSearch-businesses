@@ -1,11 +1,11 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/server";
 import { SectionHeader } from "@/components/ui";
 import { photoForCategory } from "@/lib/demo-data";
 
-export const metadata: Metadata = { title: "Business Categories - Browse the Directory", description: "Browse businesses by category: restaurants, shopping, health, real estate, technology, oil and gas, and more. Find verified local businesses in every industry on OrizzonSearch." };
+export const metadata: Metadata = { alternates: { canonical: "/categories" }, title: "Business Categories - Browse the Directory", description: "Browse businesses by category: restaurants, shopping, health, real estate, technology, oil and gas, and more. Find verified local businesses in every industry on OrizzonSearch." };
 
 const GRADIENTS: Record<string, string> = {
   "restaurants-food": "from-orange-600/80 to-rose-700/90",

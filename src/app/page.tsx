@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+﻿import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
 import {
   FEATURED_BUSINESSES,
@@ -15,6 +15,10 @@ import {
 import { PersonalizedFeed } from "@/components/home/personalized-feed";
 import { cardPhoto } from "@/lib/business/card-photo";
 import { websiteJsonLd, organizationJsonLd } from "@/lib/seo";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
 
 async function getBusinesses(): Promise<{ featured: HomeBusiness[]; more: HomeBusiness[]; live: boolean }> {
   if (!isSupabaseConfigured()) return { featured: FEATURED_BUSINESSES, more: MORE_BUSINESSES, live: false };

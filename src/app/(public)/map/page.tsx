@@ -1,8 +1,8 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { DiscoverMap } from "@/components/map/discover-map";
 
-export const metadata: Metadata = { title: "Discover businesses on the map" };
+export const metadata: Metadata = { title: "Discover businesses on the map", alternates: { canonical: "/map" } };
 
 export default async function MapPage() {
   const supabase = await createClient();

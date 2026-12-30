@@ -1,10 +1,10 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarDays, MapPin } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { Card } from "@/components/ui";
 
-export const metadata: Metadata = { title: "Events", description: "Discover upcoming business, community and entertainment events near you." };
+export const metadata: Metadata = { alternates: { canonical: "/events" }, title: "Events", description: "Discover upcoming business, community and entertainment events near you." };
 export default async function EventsPage({ searchParams }: { searchParams: Promise<{ q?: string; country?: string }> }) {
   const filters = await searchParams;
   const db = (await createClient()) as any;
