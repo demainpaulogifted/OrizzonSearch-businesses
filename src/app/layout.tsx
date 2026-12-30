@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from "next";
+﻿import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { ToastProvider } from "@/components/toast";
@@ -19,6 +19,14 @@ export const metadata: Metadata = {
   description:
     "OrizzonSearch is an online business directory. Find businesses near you - shops, restaurants, services and professionals with reviews, hours and directions. List your business and get discovered online.",
   applicationName: "OrizzonSearch Business",
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icon.png", type: "image/png" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: [{ url: "/apple-icon.png", type: "image/png" }],
+  },
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
@@ -31,7 +39,7 @@ export const metadata: Metadata = {
         url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: "OrizzonSearch Business – Find Businesses Near You",
+        alt: "OrizzonSearch Business â€“ Find Businesses Near You",
       },
     ],
   },
