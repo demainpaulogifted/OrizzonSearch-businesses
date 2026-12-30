@@ -1,4 +1,4 @@
-import Image from "next/image";
+﻿import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight, BarChart3, Briefcase, Car, ChevronRight, Flame, Globe, GraduationCap,
@@ -148,7 +148,7 @@ export function CategoryShortcutRow() {
           return (
             <Link
               key={t.slug}
-              href={t.slug === "more" ? "/categories" : `/categories#${t.slug}`}
+              href="/categories"
               className={cn(
                 "flex flex-col items-center gap-2 rounded-xl bg-soft p-3 text-center transition-colors hover:bg-brand-50",
                 i >= 4 && i <= 8 && "hidden md:flex"
@@ -256,7 +256,7 @@ export async function FeaturedBusinesses({ businesses }: { businesses: HomeBusin
         <span className="inline-flex items-center gap-1.5"><span className="size-1.5 animate-pulse rounded-full bg-green-500" aria-hidden /> Live discovery</span>
         <span>{(views24 ?? 0).toLocaleString()} profile views in 24h</span>
         <span>{(indexed ?? 0).toLocaleString()} businesses indexed</span>
-        <Link href="/near-me" className="text-primary-700 hover:text-brand-700">Businesses near me â†’</Link>
+        <Link href="/near-me" className="text-primary-700 hover:text-brand-700">Businesses near me Ã¢â€ â€™</Link>
       </div>
       {picked.length > 0 && (
         <div className="mt-6">
@@ -306,7 +306,7 @@ export function PopularCategories({ categories }: { categories?: PopularCategory
         {cards.map((c) => (
           <Link
             key={c.slug}
-            href={c.id ? `/search?categoryId=${c.id}` : `/search?q=${encodeURIComponent(c.name)}`}
+            href={c.id ? `/categories/${c.slug}` : `/categories`}
             className="group w-[23%] shrink-0 overflow-hidden rounded-xl border border-line bg-white transition-shadow hover:shadow-md sm:w-[22%] md:w-[18%] lg:w-[14%]"
           >
             <div className="relative h-20 md:h-28 bg-soft">

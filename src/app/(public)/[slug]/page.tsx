@@ -213,7 +213,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
   const breadcrumbLd = breadcrumbJsonLd([
     { name: "Home", path: "/" },
     { name: "Categories", path: "/categories" },
-    ...((b.category as any) ? [{ name: (b.category as any).name, path: `/categories#${(b.category as any).slug}` }] : []),
+    ...((b.category as any) ? [{ name: (b.category as any).name, path: `/categories/${(b.category as any).slug}` }] : []),
     { name: b.name, path: `/${b.slug}` },
   ]);
 
@@ -263,7 +263,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
           {(b.category as any) && (
             <>
               <span className="mx-1">/</span>
-              <Link href={`/categories#${(b.category as any).slug}`} className="hover:text-brand-700">{(b.category as any).name}</Link>
+              <Link href={`/categories/${(b.category as any).slug}`} className="hover:text-brand-700">{(b.category as any).name}</Link>
             </>
           )}
           <span className="mx-1">/</span>

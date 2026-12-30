@@ -60,7 +60,7 @@ export default async function CategoriesPage() {
           const photo = photoForCategory(c.slug as string, c.image_url as string | null);
           const gradient = GRADIENTS[c.slug as string] ?? "from-brand-700/80 to-primary-900/90";
           return (
-            <Link key={c.id} id={c.slug as string} href={`/search?categoryId=${c.id}`} className="group">
+            <Link key={c.id} id={c.slug as string} href={`/categories/${c.slug}`} className="group">
               <div className="relative flex h-36 items-end overflow-hidden rounded-xl p-4 md:h-44">
                 <Image
                   src={photo}
